@@ -28,6 +28,12 @@ Die alten Spalten bleiben, bis der Datenbankvergleich sie entfernen darf.
 
 Die Urheberangabe gilt in jeder Sprache gleich, wie `creator` im Core; nur der Name einer eigenen Lizenz lässt sich übersetzen. Der Alternativtext ist wie in 4.x Pflicht, auch für Videos.
 
+## Urheberangaben
+
+`base:file.attribution` liefert die Urheberangabe einer Datei oder einer Referenz darauf als `Attribution`: Urheberin oder Urheber mit Adresse, Quelle, Jahr und Lizenz mit Name und Adresse; ohne Urheber und Lizenz NULL. `base:file.uri` liefert die absolute Adresse des Originals, nicht die einer verarbeiteten Kopie.
+
+Die Komponente `twc:file.attribution` zeigt die Angabe sichtbar, etwa in der Bildunterschrift: „Source: images.example.org, Ada Lovelace, 2019, CC BY 4.0“. Quelle, Urheber und Lizenz sind verlinkt, wo sie eine Adresse haben. Das Markup trägt RDFa nach Creative Commons über die Datei (`about`): `cc:attributionName` und `cc:attributionURL` für den Urheber, `dc:dateCopyrighted` für das Jahr und `rel="license"` für die Lizenz. In den strukturierten Daten der Seite lernt das Bild der Datei (`ImageObject` mit ihrer Adresse als `@id`) dasselbe als `author`, `creator`, `copyrightHolder`, `copyrightYear`, `license` und `sameAs`. Ohne Urheber und Lizenz rendert die Komponente nichts. `class` ergänzt Klassen, etwa für die Größe der Schrift.
+
 ## Komponenten
 
 `tw_base` meldet seine Fluid-Komponenten unter dem Namespace `Tollwerk\Components` mit der **Priorität 10** an und bindet dafür das Präfix `twc`, das alle Pakete von tollwerk für ihre Komponenten teilen. Eine Extension nimmt eine eigene Priorität unter 100, ein Sitepackage eine ab 100; die höhere ersetzt eine Komponente unter demselben Namen.

@@ -3,6 +3,9 @@
     <file source-language="en" datatype="plaintext" original="EXT:tw_base/Resources/Private/Language/locallang.xlf" product-name="tw_base">
         <header/>
         <body>
+            <trans-unit id="attribution.source" resname="attribution.source">
+                <source>Source:</source>
+            </trans-unit>
             <trans-unit id="license.all" resname="license.all">
                 <source>All rights reserved</source>
             </trans-unit>

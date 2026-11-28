@@ -7,3 +7,6 @@
 "sys_file_reference"
 ,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","title","sorting_foreign"
 ,1,1,1,1,"pages","media","Logo",1
+"sys_file_metadata"
+,"uid","pid","file","sys_language_uid","creator","tx_twbase_creator_url","source","tx_twbase_creation_year","tx_twbase_license"
+,1,0,1,0,"Ada Lovelace","https://ada.example.org/","https://images.example.org/logo","2019","BY"

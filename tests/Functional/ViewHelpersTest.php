@@ -27,13 +27,16 @@ use Psr\Http\Message\ServerRequestInterface;
 use Tollwerk\TwBase\Link\LinkInfoFactory;
 use Tollwerk\TwBase\StructuredData\StructuredDataGraph;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Fluid\Fluid\View\TemplateView;
@@ -299,6 +302,118 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * The address of a file, or of a reference to it, is that of its original, absolute
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testUriOfAFile(): void
+    {
+        $image = $this->file('address.png');
+        $reference = new FileReference(['uid' => 1, 'uid_local' => $image->getUid()]);
+        $model = new ExtbaseFileReference();
+        $model->setOriginalResource($reference);
+
+        foreach ([$image, $reference, $model] as $file) {
+            self::assertSame(
+                'http://localhost/fileadmin/address.png',
+                trim($this->render('{base:file.uri(file: image)}', ['image' => $file])),
+            );
+        }
+    }
+
+    /**
+     * The attribution names source, creator, year and licence, linked and in RDFa about the file, and tells the image
+     * in the structured data the same
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     * @throws JsonException If the graph cannot be encoded
+     */
+    public function testAttributionComponent(): void
+    {
+        $image = $this->file('credit.png');
+        $image->getMetaData()->add([
+            'creator' => 'Ada & Co',
+            'tx_twbase_creator_url' => 'https://ada.example.org/',
+            'source' => 'https://images.example.org/credit',
+            'tx_twbase_creation_year' => 2019,
+            'tx_twbase_license' => 'BY-ND',
+        ])->save();
+        $page = $this->attribution($image, 'class="Credit"');
+
+        $attribution = $page->querySelector('div.Attribution.Credit');
+        self::assertInstanceOf(Element::class, $attribution);
+        self::assertSame('http://localhost/fileadmin/credit.png', $attribution->getAttribute('about'));
+        self::assertSame(
+            'dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#',
+            $attribution->getAttribute('prefix'),
+        );
+        self::assertSame(
+            'Source: images.example.org, Ada & Co, 2019, CC BY-ND 4.0',
+            $this->text($attribution),
+        );
+        self::assertSame(
+            'https://images.example.org/credit',
+            $attribution->querySelector('a:first-child')?->getAttribute('href'),
+        );
+        $creator = $attribution->querySelector('a[property="cc:attributionName"][rel="cc:attributionURL"]');
+        self::assertSame('https://ada.example.org/', $creator?->getAttribute('href'));
+        $year = $attribution->querySelector('time[property="dc:dateCopyrighted"]');
+        self::assertSame('2019', $year?->getAttribute('datetime'));
+        self::assertSame(
+            'https://creativecommons.org/licenses/by-nd/4.0/',
+            $attribution->querySelector('a[rel="license"]')?->getAttribute('href'),
+        );
+        self::assertSame(
+            '{"@context":"https://schema.org","@graph":[{"@type":"ImageObject",'
+            . '"@id":"http://localhost/fileadmin/credit.png","contentUrl":"http://localhost/fileadmin/credit.png",'
+            . '"author":"Ada \\u0026 Co","creator":"Ada \\u0026 Co","copyrightHolder":"Ada \\u0026 Co",'
+            . '"copyrightYear":2019,'
+            . '"license":"https://creativecommons.org/licenses/by-nd/4.0/",'
+            . '"sameAs":"https://images.example.org/credit"}]}',
+            $this->get(StructuredDataGraph::class)->toJson(),
+        );
+    }
+
+    /**
+     * Without addresses, the attribution names creator and licence as text; without creator and licence, nothing
+     * renders
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testAttributionComponentWithoutAddresses(): void
+    {
+        $image = $this->file('rights.png');
+        $image->getMetaData()->add(['creator' => 'Ada', 'tx_twbase_license' => 'all'])->save();
+        $page = $this->attribution($image);
+
+        self::assertSame(
+            'Source: Ada, All rights reserved',
+            $this->text($page->querySelector('.Attribution')),
+        );
+        self::assertCount(0, $page->querySelectorAll('a'));
+        self::assertNotNull($page->querySelector('span[property="cc:attributionName"]'));
+
+        $unknown = $this->file('unknown.png');
+        $unknown->getMetaData()->add(['source' => 'https://images.example.org/unknown'])->save();
+        self::assertNull($this->attribution($unknown)->querySelector('.Attribution'));
+
+        $german = new SiteLanguage(1, 'de_DE.UTF-8', new Uri('/de/'), ['title' => 'Deutsch']);
+        self::assertSame(
+            'Quelle: Ada, Alle Rechte vorbehalten',
+            $this->text($this->attribution($image, '', $german)->querySelector('.Attribution')),
+        );
+    }
+
+    /**
      * Pictures offer modern formats in several widths, with attribution from the metadata
      *
      * @return void
@@ -433,8 +548,9 @@ final class ViewHelpersTest extends FunctionalTestCase
      */
     private function request(?SiteLanguage $language = null): ServerRequestInterface
     {
-        $request = new ServerRequest('http://localhost/summit')
+        $request = new ServerRequest('http://localhost/summit', 'GET', null, [], ['HTTP_HOST' => 'localhost'])
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
+        $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
         if ($language instanceof SiteLanguage) {
             $request = $request->withAttribute('language', $language);
         }
@@ -458,6 +574,42 @@ final class ViewHelpersTest extends FunctionalTestCase
     private function document(string $source, array $variables = []): HTMLDocument
     {
         return HTMLDocument::createFromString('<!doctype html>' . $this->render($source, $variables), LIBXML_NOERROR);
+    }
+
+    /**
+     * Text of an element, with its whitespace collapsed as a browser shows it
+     *
+     * @param Element|null $element Element
+     *
+     * @return string
+     */
+    private function text(?Element $element): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', (string) $element?->textContent));
+    }
+
+    /**
+     * Attribution of a file, rendered by its component
+     *
+     * @param File              $file       File
+     * @param string            $attributes Further attributes of the component
+     * @param SiteLanguage|null $language   Language of the page, English without
+     *
+     * @return HTMLDocument
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    private function attribution(File $file, string $attributes = '', ?SiteLanguage $language = null): HTMLDocument
+    {
+        $language ??= new SiteLanguage(0, 'en_US.UTF-8', new Uri('/'), ['title' => 'English']);
+        $output = $this->render(
+            '<twc:file.attribution file="{file}" ' . $attributes . ' />',
+            ['file' => $file],
+            $language,
+        );
+
+        return HTMLDocument::createFromString('<!doctype html>' . $output, LIBXML_NOERROR);
     }
 
     /**

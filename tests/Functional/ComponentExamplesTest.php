@@ -55,19 +55,39 @@ final class ComponentExamplesTest extends FunctionalTestCase
     protected array $coreExtensionsToLoad = ['filemetadata'];
 
     /**
-     * Every example of every component
+     * Set up the files that examples name
+     *
+     * @return void
+     */
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/Files.csv');
+    }
+
+    /**
+     * Every example of every mail component
      *
      * @return iterable<string, array{string, string}>
      *
      * @throws UnexpectedValueException If a file with examples is invalid
      */
-    public static function examples(): iterable
+    public static function mailExamples(): iterable
     {
-        foreach (Examples::find(\dirname(__DIR__, 2) . '/Resources/Private/Components') as $component => $file) {
-            foreach (array_keys(Examples::fromFile($file)->examples) as $example) {
-                yield $component . '#' . $example => [$component, $example];
-            }
-        }
+        return self::examples(true);
+    }
+
+    /**
+     * Every example of every other component
+     *
+     * @return iterable<string, array{string, string}>
+     *
+     * @throws UnexpectedValueException If a file with examples is invalid
+     */
+    public static function pageExamples(): iterable
+    {
+        return self::examples(false);
     }
 
     /**
@@ -83,7 +103,7 @@ final class ComponentExamplesTest extends FunctionalTestCase
      * @throws UnexpectedValueException If an example or mail is missing
      */
     #[Test]
-    #[DataProvider('examples')]
+    #[DataProvider('mailExamples')]
     public function exampleRenders(string $component, string $example): void
     {
         $html = $this->get(ExampleRenderer::class)->render($component, $example);
@@ -107,5 +127,59 @@ final class ComponentExamplesTest extends FunctionalTestCase
             iterator_to_array($document->querySelectorAll('[id]')),
         );
         self::assertSame(array_unique($ids), $ids);
+    }
+
+    /**
+     * Each other example renders something; links have text, ids are unique
+     *
+     * @param string $component Component
+     * @param string $example   Example
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws UnexpectedValueException If an example is missing
+     */
+    #[Test]
+    #[DataProvider('pageExamples')]
+    public function pageExampleRenders(string $component, string $example): void
+    {
+        $html = $this->get(ExampleRenderer::class)->render($component, $example);
+        $document = HTMLDocument::createFromString('<!doctype html>' . $html, LIBXML_NOERROR);
+
+        self::assertNotSame('', trim((string) $document->body?->textContent));
+        foreach ($document->querySelectorAll('a') as $link) {
+            self::assertInstanceOf(Element::class, $link);
+            self::assertNotSame('', trim($link->textContent ?? ''));
+            self::assertNotSame('', $link->getAttribute('href') ?? '');
+        }
+
+        $ids = array_map(
+            static fn(Element $element): string => (string) $element->getAttribute('id'),
+            iterator_to_array($document->querySelectorAll('[id]')),
+        );
+        self::assertSame(array_unique($ids), $ids);
+    }
+
+    /**
+     * Every example of the components for mails, or of the others
+     *
+     * @param boolean $mail Whether to return the examples of the components for mails
+     *
+     * @return iterable<string, array{string, string}>
+     *
+     * @throws UnexpectedValueException If a file with examples is invalid
+     */
+    private static function examples(bool $mail): iterable
+    {
+        foreach (Examples::find(\dirname(__DIR__, 2) . '/Resources/Private/Components') as $component => $file) {
+            if (str_starts_with($component, 'twc:mail.') !== $mail) {
+                continue;
+            }
+
+            foreach (array_keys(Examples::fromFile($file)->examples) as $example) {
+                yield $component . '#' . $example => [$component, $example];
+            }
+        }
     }
 }

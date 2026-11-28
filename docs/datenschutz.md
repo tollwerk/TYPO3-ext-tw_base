@@ -6,7 +6,7 @@
 
 - **Daten:** Name der Person oder Organisation, die ein Werk geschaffen hat (`creator` von EXT:filemetadata), ihre Adresse im Web (`tx_twbase_creator_url`) und das Jahr der Entstehung, jeweils in den Metadaten einer Datei in `sys_file_metadata`.
 - **Herkunft:** Die Redaktion trägt sie im Backend ein; der Upgrade-Wizard `twBase_attributionFrom4x` überträgt die Werte aus den Spalten von 4.x.
-- **Zweck:** Die Urheberangabe, die Lizenzen wie CC BY verlangen. `base:file.attribution` zeigt sie öffentlich zusammen mit der Datei.
+- **Zweck:** Die Urheberangabe, die Lizenzen wie CC BY verlangen. `twc:file.attribution` zeigt sie öffentlich zusammen mit der Datei, im Markup und in den strukturierten Daten der Seite.
 - **Löschen:** Mit den Metadaten der Datei, also mit der Datei selbst, oder indem die Redaktion die Felder leert. Die alten Spalten von 4.x bleiben, bis der Datenbankvergleich sie entfernt.
 
 ## Mails

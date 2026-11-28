@@ -1,0 +1,37 @@
+<f:argument name="file" type="object" description="File, or a reference to it, whose metadata name who made it and under which licence it may be used" />
+<f:argument name="class" type="string" optional="1" default="" description="Further classes" />
+<f:comment>
+    Attribution of a file: source, creator, year and licence, each linked where it has an address, as Creative Commons
+    describes it in RDFa about the file. The image of the file in the structured data of the page learns the same.
+    Without creator and licence, the file needs no attribution and nothing renders.
+</f:comment>
+<f:variable name="attribution" value="{base:file.attribution(file: file)}" />
+<f:if condition="{attribution}">
+    <f:variable name="uri" value="{base:file.uri(file: file)}" />
+    <f:variable name="source" value="" />
+    <f:if condition="{attribution.source}">
+        <f:variable name="link" value="{base:link.info(typolink: attribution.source)}" />
+        <f:variable name="source"><a href="{attribution.source}">{link.host}</a></f:variable>
+    </f:if>
+    <f:variable name="creator"><f:if condition="{attribution.creator}"><f:if condition="{attribution.creatorUrl}"><f:then><a href="{attribution.creatorUrl}" property="cc:attributionName" rel="cc:attributionURL">{attribution.creator}</a></f:then><f:else><span property="cc:attributionName">{attribution.creator}</span></f:else></f:if></f:if></f:variable>
+    <f:variable name="year"><f:if condition="{attribution.year}"><time property="dc:dateCopyrighted" datetime="{attribution.year}">{attribution.year}</time></f:if></f:variable>
+    <f:variable name="license"><f:if condition="{attribution.licenseName}"><f:if condition="{attribution.licenseUrl}"><f:then><a href="{attribution.licenseUrl}" rel="license">{attribution.licenseName}</a></f:then><f:else>{attribution.licenseName}</f:else></f:if></f:if></f:variable>
+    <f:comment>The parts are markup of the values above, which Fluid escaped</f:comment>
+    <f:variable name="items">{source -> f:format.raw()}<f:if condition="{creator} && {source}">, </f:if>{creator -> f:format.raw()}<f:if condition="{year} && ({source} || {creator})">, </f:if>{year -> f:format.raw()}<f:if condition="{license} && ({source} || {creator} || {year})">, </f:if>{license -> f:format.raw()}</f:variable>
+    <f:comment>The items are markup of the parts, see above</f:comment>
+    <f:if condition="{uri}">
+        <f:then><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#" about="{uri}">{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source')} {items -> f:format.raw()}</div></f:then>
+        <f:else><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#">{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source')} {items -> f:format.raw()}</div></f:else>
+    </f:if>
+    <f:if condition="{uri}">
+        <base:structuredData.register type="ImageObject" id="{uri}" data="{contentUrl: uri}" />
+        <f:if condition="{attribution.creator}">
+            <base:structuredData.set id="{uri}" key="author" value="{attribution.creator}" />
+            <base:structuredData.set id="{uri}" key="creator" value="{attribution.creator}" />
+            <base:structuredData.set id="{uri}" key="copyrightHolder" value="{attribution.creator}" />
+        </f:if>
+        <f:if condition="{attribution.year}"><base:structuredData.set id="{uri}" key="copyrightYear" value="{attribution.year}" /></f:if>
+        <f:if condition="{attribution.licenseUrl}"><base:structuredData.set id="{uri}" key="license" value="{attribution.licenseUrl}" /></f:if>
+        <f:if condition="{attribution.source}"><base:structuredData.set id="{uri}" key="sameAs" value="{attribution.source}" /></f:if>
+    </f:if>
+</f:if>
