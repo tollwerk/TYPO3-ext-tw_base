@@ -16,7 +16,9 @@ declare(strict_types=1);
 use Tollwerk\TwBase\FileMetadata\License;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
-defined('TYPO3') || die();
+if (!defined('TYPO3')) {
+    die();
+}
 
 // Alternative texts are required, as in earlier major versions, also for videos
 $GLOBALS['TCA'] = array_replace_recursive(

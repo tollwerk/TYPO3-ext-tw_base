@@ -13,7 +13,9 @@
 
 declare(strict_types=1);
 
-defined('TYPO3') || die();
+if (!defined('TYPO3')) {
+    die();
+}
 
 $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
 if (is_array($configuration)) {
