@@ -7,6 +7,6 @@
     "type": "module",
     "devDependencies": {
         "@tollwerk/guidelines": "git+ssh://git@code.tollwerk.net/tollwerk/guidelines.git",
-        "jsdom": "31.0.1"
+        "jsdom": "31.3.0"
     }
 }
