@@ -50,7 +50,7 @@ return [
 Zu `Event/Teaser/Teaser.fluid.html` in `Resources/Private/Components` gehören:
 
 - **Ressourcen** unter demselben Pfad in `Resources/Public/Components`: `Teaser.css`, `Teaser.critical.css` für CSS, das inline in den Kopf kommt, und `Teaser.js` als ES-Modul, jeweils nur, wenn es sie gibt. Ein Listener auf `RenderComponentEvent` meldet sie für jede gerenderte Komponente einmal beim AssetCollector an, aus dem Paket, dessen Template gilt; der Seiten-Cache behält sie. Das Stylesheet der Komponente für die Seite einer Site, etwa `twc:a11yclub.page`, kommt vor allen anderen, denn jede Komponente der Site baut darauf auf, auch wenn die Seite ihren Inhalt zuerst rendert. Für ES-Module bildet das Paket `Resources/Public/` oder einen Ordner darüber in `Configuration/JavaScriptModules.php` ab, etwa `'@tollwerk/tw-events/' => 'EXT:tw_events/Resources/Public/'`, und das Modul importiert andere über diese Bezeichner.
-- **Beispiele und Angaben** wie Name und Reifegrad in `Teaser.examples.php` neben dem Template. [`tw-kaleidoskop`](https://code.tollwerk.net/tollwerk/typo3/extensions/tw-kaleidoskop) liest, prüft und rendert sie, als Entwicklungsabhängigkeit jedes Pakets mit Komponenten; `tw_base` selbst bindet es nicht ein. Den Aufbau beschreibt dessen README.
+- **Beispiele und Angaben** wie Name und Reifegrad in `Teaser.examples.php` neben dem Template. [`tw-kaleidoskop`](https://code.tollwerk.net/tollwerk/typo3/extensions/tw-kaleidoskop) liest, prüft und rendert sie, als Entwicklungsabhängigkeit jedes Pakets mit Komponenten; `tw_base` nutzt es allein in seinen Tests. Den Aufbau beschreibt dessen README.
 
 Die gemeinsame Laufzeit für JavaScript liegt unter `@tollwerk/tw-base/JavaScript/`. `enhance()` aus `enhance.js` ruft eine Funktion einmal für jedes Element auf, das zu einem Selektor passt, auch für Elemente, die später ins Dokument kommen. Wirft die Funktion für ein Element, meldet `enhance()` den Fehler mit `reportError()` und macht mit den übrigen weiter:
 
@@ -98,8 +98,9 @@ config.tx_twbase.shrink = html
 ```
 
 - **Arten:** `html` verdichtet nach den Regeln von HTML. `sourceopt` wiederholt die Ausgabe der Extension `sourceopt` 5.2.1 für eine umgezogene Website, deren Texte gleich aussehen müssen. Ein anderer Wert ist ein Fehler.
-- **Ungecachte Teile** wie Formulare setzt TYPO3 bei jedem Aufruf in die gecachte Seite ein. Jeder solche Teil aus `USER_INT`, `COA_INT` oder einem ungecachten Extbase-Plugin wird unmittelbar vorher für sich verdichtet, auch einer in einem anderen. In `pre`, `textarea`, `script`, `style` und in Attributen bleibt er unverändert, ebenso ein Teil aus `stdWrap.postUserFuncInt`.
+- **Ungecachte Teile** wie Formulare setzt TYPO3 bei jedem Aufruf in die gecachte Seite ein. Jeder solche Teil aus `USER_INT`, `COA_INT` oder einem ungecachten Extbase-Plugin wird unmittelbar vorher für sich verdichtet, auch einer in einem anderen. Leerraum an seinem Anfang und Ende bleibt als Leerzeichen erhalten, damit Wörter im Satz getrennt bleiben. In `pre`, `textarea`, `script`, `style` und in Attributen bleibt er unverändert, ebenso ein Teil aus `stdWrap.postUserFuncInt`.
 - **Grenzen:** Verdichtet werden allein Seiten, die mit `<!DOCTYPE html>` beginnen. Auf einer Seite mit ungecachten Teilen setzt TYPO3 Titel, Metadaten, CSS und JavaScript erst nach dem Cache ein; diese Zeilen im Kopf und am Ende der Seite bleiben unverdichtet.
+- **Content Security Policy:** `sourceopt` verträgt sich nicht mit Prüfsummen für eingebettete Skripte und Stile (`useNonce: false` in `csp.yaml`). TYPO3 bildet sie vor der Verdichtung, `sourceopt` entfernt danach auch in Skripten und Stilen leere Zeilen, und der Browser blockiert sie. Einmalwerte, die Voreinstellung von TYPO3, und `html` sind nicht betroffen.
 
 ## Entwicklung
 
@@ -108,7 +109,7 @@ composer install
 composer check
 ```
 
-`composer check` führt alle Prüfungen der [tollwerk guidelines](https://code.tollwerk.net/tollwerk/guidelines) aus, wie die Pipeline. Die Functional-Tests bauen eine leere Instanz von TYPO3 auf SQLite und brauchen dafür `pdo_sqlite`. Die Beispiele der Komponenten von `tw_base` rendert die Pipeline von `tw-kaleidoskop`.
+`composer check` führt alle Prüfungen der [tollwerk guidelines](https://code.tollwerk.net/tollwerk/guidelines) aus, wie die Pipeline. Die Functional-Tests bauen eine leere Instanz von TYPO3 auf SQLite und brauchen dafür `pdo_sqlite`. Die Beispiele der Komponenten rendert `ComponentExamplesTest` mit `tw-kaleidoskop`. Beide Extensions nutzen einander: `tw-kaleidoskop` verlangt `tw_base`, `tw_base` nimmt es allein als Entwicklungsabhängigkeit auf.
 
 ## Lizenz
 
