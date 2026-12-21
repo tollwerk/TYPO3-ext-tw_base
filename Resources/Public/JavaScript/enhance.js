@@ -4,6 +4,8 @@
  * A component module registers an enhancer for a selector. The enhancer runs once for each matching element that is
  * in the document or that comes into it later, such as markup loaded after the page.
  *
+ * Markup from the ViewHelper base:script.write is in the document before any other enhancer runs.
+ *
  * @example
  * import { enhance } from '@tollwerk/tw-base/JavaScript/enhance.js';
  *
@@ -97,3 +99,21 @@ export function enhance(selector, enhancer) {
 
     scan(registration, document.documentElement);
 }
+
+/**
+ * Replace a data block with its markup if the browser has the property the block asks for
+ *
+ * @param {HTMLScriptElement} script Data block
+ */
+function write(script) {
+    const path = script.dataset.write;
+    if (path !== '' && !path.split('.').reduce((value, name) => value?.[name], window)) {
+        return;
+    }
+
+    const template = document.createElement('template');
+    template.innerHTML = script.text;
+    script.replaceWith(template.content);
+}
+
+enhance('script[data-write]', write);

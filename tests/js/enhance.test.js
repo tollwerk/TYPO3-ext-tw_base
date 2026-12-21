@@ -116,3 +116,50 @@ describe('enhance with an enhancer that throws', () => {
         expect(enhancer).toHaveBeenCalledTimes(3);
     });
 });
+
+describe('markup from base:script.write', () => {
+    /**
+     * Load the module with a data block in the document
+     *
+     * @param {string} condition Property the browser must have
+     * @returns {Promise<void>}
+     */
+    const load = async (condition) => {
+        vi.resetModules();
+        document.body.innerHTML = `<ul><li>One</li><script type="text/html" data-write="${condition}">`
+            + '<li class="Item">Two</li><li>Three</li></script><li>Four</li></ul>';
+        ({ enhance } = await import('../../Resources/Public/JavaScript/enhance.js'));
+    };
+
+    it('takes the place of its data block, before other enhancers run', async () => {
+        await load('');
+        const enhancer = vi.fn();
+        enhance('.Item', enhancer);
+
+        expect(document.body.innerHTML)
+            .toBe('<ul><li>One</li><li class="Item">Two</li><li>Three</li><li>Four</li></ul>');
+        expect(enhancer).toHaveBeenCalledTimes(1);
+    });
+
+    it('comes with a property that the browser has', async () => {
+        await load('navigator.userAgent');
+
+        expect(document.querySelector('.Item')).not.toBeNull();
+    });
+
+    it.each(['navigator.missing', 'missing.share'])('stays out without %s', async (condition) => {
+        await load(condition);
+
+        expect(document.querySelector('.Item')).toBeNull();
+    });
+
+    it('also comes with content that appears later', async () => {
+        await load('navigator.missing');
+        const section = document.createElement('section');
+        section.innerHTML = '<script type="text/html" data-write=""><button>Play</button></script>';
+        document.body.append(section);
+        await settle();
+
+        expect(section.innerHTML).toBe('<button>Play</button>');
+    });
+});

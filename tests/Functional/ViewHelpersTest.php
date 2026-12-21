@@ -25,16 +25,19 @@ use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Tollwerk\TwBase\Component\EventListener\RegisterResources;
 use Tollwerk\TwBase\Link\LinkInfoFactory;
 use Tollwerk\TwBase\StructuredData\StructuredDataGraph;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
+use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
@@ -131,6 +134,49 @@ final class ViewHelpersTest extends FunctionalTestCase
     public function testACallToActionIsALinkOrAButton(string $template, string $expected): void
     {
         self::assertSame($expected, $this->render($template, ['title' => 'Rock & Roll']));
+    }
+
+    /**
+     * Templates with markup that needs JavaScript, and what a page of type 2800 has of it
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function writtenMarkup(): iterable
+    {
+        yield 'markup' => [
+            '<base:script.write> <button>{title}</button> </base:script.write>',
+            '<script type="text/html" data-write=""><button>Rock &amp; Roll</button></script>',
+        ];
+        yield 'condition' => [
+            '<base:script.write condition="navigator.share" excludeTypes="98, 99"><b>Share</b></base:script.write>',
+            '<script type="text/html" data-write="navigator.share"><b>Share</b></script>',
+        ];
+        yield 'excluded type' => [
+            '<base:script.write excludeTypes="99,2800"><button>Play</button></base:script.write>',
+            '',
+        ];
+        yield 'no markup' => ['<base:script.write> <f:if condition="0">Play</f:if> </base:script.write>', ''];
+    }
+
+    /**
+     * Markup that needs JavaScript is in a data block, and the page loads the script that puts it into its place
+     *
+     * @param string $template Template
+     * @param string $expected Markup
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    #[DataProvider('writtenMarkup')]
+    public function testMarkupThatNeedsJavaScriptIsInADataBlock(string $template, string $expected): void
+    {
+        self::assertSame($expected, $this->render($template, ['title' => 'Rock & Roll'], null, '2800'));
+        self::assertSame(
+            '' === $expected ? [] : [RegisterResources::RUNTIME],
+            $this->get(AssetCollector::class)->getJavaScriptModules(),
+        );
     }
 
     /**
@@ -558,15 +604,20 @@ final class ViewHelpersTest extends FunctionalTestCase
      * @param string               $source    Template source
      * @param array<string, mixed> $variables Variables
      * @param SiteLanguage|null    $language  Language of the page, if it has one
+     * @param string               $type      Type of the page
      *
      * @return string
      *
      * @throws ContainerExceptionInterface If a service is missing
      * @throws InvalidArgumentException If the request is invalid
      */
-    private function render(string $source, array $variables = [], ?SiteLanguage $language = null): string
-    {
-        $request = $this->request($language);
+    private function render(
+        string $source,
+        array $variables = [],
+        ?SiteLanguage $language = null,
+        string $type = '0',
+    ): string {
+        $request = $this->request($language)->withAttribute('routing', new PageArguments(1, $type, []));
         $context = $this->get(RenderingContextFactory::class)->create([], $request);
         $context->setAttribute(ServerRequestInterface::class, $request);
         $context->getTemplatePaths()->setTemplateSource($source);
