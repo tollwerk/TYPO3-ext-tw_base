@@ -38,7 +38,7 @@ Für die Redaktion legt `tw_base` drei Felder an: `tx_twbase_heading_type` (Dars
 ExtensionManagementUtility::addFieldsToPalette('tt_content', 'headers', 'tx_twbase_heading_type', 'after:header_layout');
 ```
 
-`LanguageItems` liefert die Sprachen nach ISO 639-1 mit ihrem eigenen und ihrem englischen Namen. Andere Felder binden es über `itemsProcessors` ein.
+`LanguageItems` liefert die Sprachen nach ISO 639-1 mit ihrem eigenen und ihrem englischen Namen; kennt PHP den eigenen nicht, etwa bei Latein, steht allein der englische. Andere Felder binden es über `itemsProcessors` ein.
 
 ## Urheberangaben
 

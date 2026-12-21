@@ -17,6 +17,7 @@ namespace Tollwerk\TwBase\Localization;
 
 use Locale;
 use Override;
+use ResourceBundle;
 use TYPO3\CMS\Core\DataHandling\ItemsProcessorContext;
 use TYPO3\CMS\Core\DataHandling\ItemsProcessorInterface;
 use TYPO3\CMS\Core\Schema\Struct\SelectItem;
@@ -67,10 +68,27 @@ final class LanguageItems implements ItemsProcessorInterface
 
         asort($names);
         foreach ($names as $code => $name) {
-            $label = Locale::getDisplayLanguage($code, $code) . ' (' . $name . ')';
-            $items->add(new SelectItem('select', $label, $code));
+            $own = $this->ownName($code);
+            $items->add(new SelectItem('select', ($own === null) ? $name : $own . ' (' . $name . ')', $code));
         }
 
         return $items;
+    }
+
+    /**
+     * Name of a language in itself
+     *
+     * Locale::getDisplayLanguage() would fall back to the language of the server.
+     *
+     * @param string $code Code of the language
+     *
+     * @return string|null Name, or NULL if it is unknown
+     */
+    private function ownName(string $code): ?string
+    {
+        $names = ResourceBundle::create($code, 'ICUDATA-lang', false)?->get('Languages', false);
+        $name = ($names instanceof ResourceBundle) ? $names->get($code, false) : null;
+
+        return \is_string($name) ? $name : null;
     }
 }

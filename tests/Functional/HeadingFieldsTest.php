@@ -74,7 +74,7 @@ final class HeadingFieldsTest extends FunctionalTestCase
 
         self::assertSame('', array_key_first($labels));
         self::assertSame(
-            ['de' => 'Deutsch (German)', 'is' => 'íslenska (Icelandic)', 'la' => 'Latin (Latin)'],
+            ['de' => 'Deutsch (German)', 'is' => 'íslenska (Icelandic)', 'la' => 'Latin'],
             array_intersect_key($labels, ['de' => true, 'is' => true, 'la' => true]),
         );
     }
