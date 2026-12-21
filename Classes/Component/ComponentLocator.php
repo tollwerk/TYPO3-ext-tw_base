@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Find the template, the resources and the examples of a component
+ * Find the template and the resources of a component
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -22,10 +22,10 @@ use TYPO3Fluid\Fluid\Core\Component\ComponentTemplateResolverInterface;
 use TYPO3Fluid\Fluid\Core\ViewHelper\ViewHelperResolverDelegateInterface;
 
 /**
- * Find the template, the resources and the examples of a component
+ * Find the template and the resources of a component
  *
  * Of several packages with a template under the same name, the one with the highest priority applies, and so do its
- * resources and examples. A package that has ES modules for its components maps "Resources/Public/" or a folder
+ * resources. A package that has ES modules for its components maps "Resources/Public/" or a folder
  * above the module in its "Configuration/JavaScriptModules.php", such as
  * "'@tollwerk/tw-base/' => 'EXT:tw_base/Resources/Public/'".
  *

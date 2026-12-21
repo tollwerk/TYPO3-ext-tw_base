@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Components find their template, resources and examples in the package that applies
+ * Components find their template and resources in the package that applies
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -19,15 +19,13 @@ use Override;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Container\ContainerExceptionInterface;
 use Tollwerk\TwBase\Component\EventListener\RegisterResources;
-use Tollwerk\TwBase\Component\Example\ExampleRenderer;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Fluid\Fluid\View\TemplateView;
-use UnexpectedValueException;
 
 /**
- * Components find their template, resources and examples in the package that applies
+ * Components find their template and resources in the package that applies
  *
  * The fixture "tw_base_components" registers its components with priority 90, above tw_base.
  *
@@ -60,64 +58,18 @@ final class ComponentsTest extends FunctionalTestCase
     protected array $coreExtensionsToLoad = ['filemetadata'];
 
     /**
-     * An example renders within the example it requires, with its arguments and slots
-     *
-     * @return void
-     *
-     * @throws ContainerExceptionInterface If a service is missing
-     * @throws UnexpectedValueException If an example or mail is missing
-     */
-    #[Test]
-    public function exampleRendersWithinTheComponentItRequires(): void
-    {
-        $html = $this->get(ExampleRenderer::class)->render('twc:test.item', 'done');
-
-        self::assertSame(
-            '<ul class="List" aria-label="Tasks"><li class="Item Item--done">Write code <em>yesterday</em></li></ul>',
-            preg_replace('/>\s+</', '><', trim($html)),
-        );
-        $examples = $this->get(ExampleRenderer::class)->examples('twc:test.item');
-        self::assertSame(['twc:test.list'], $examples->requires);
-        self::assertSame(['open', 'done'], array_keys($examples->examples));
-        self::assertSame('States', ($examples->examples['open'] ?? null)?->group);
-    }
-
-    /**
-     * The outer example renders first, as on a page, so headings and entities nest as there
-     *
-     * @return void
-     *
-     * @throws ContainerExceptionInterface If a service is missing
-     * @throws UnexpectedValueException If an example is missing
-     */
-    #[Test]
-    public function outerExamplesRenderFirst(): void
-    {
-        $html = $this->get(ExampleRenderer::class)->render('twc:test.title', 'default');
-
-        self::assertSame(
-            '<section class="Section"><h1 class="Heading Heading--xx-large">Outer</h1>'
-            . '<h2 class="Heading Heading--x-large">Inner</h2><p class="Title__entity">#section</p></section>',
-            preg_replace('/>\s+</', '><', trim($html)),
-        );
-    }
-
-    /**
      * Each rendered component registers its stylesheet, its CSS for the head and its module once; the stylesheet of the
      * page comes first
      *
      * @return void
      *
      * @throws ContainerExceptionInterface If a service is missing
-     * @throws UnexpectedValueException If an example or mail is missing
      */
     #[Test]
     public function renderingRegistersTheResources(): void
     {
-        $renderer = $this->get(ExampleRenderer::class);
-        $renderer->render('twc:test.item', 'open');
-        $renderer->render('twc:test.item', 'done');
-        $renderer->render('twc:test.page', 'default');
+        $this->render('<twc:test.list label="Tasks"><twc:test.item title="Write tests" />'
+            . '<twc:test.item title="Write code" state="done" /></twc:test.list><twc:test.page>Text</twc:test.page>');
         $assets = $this->get(AssetCollector::class);
 
         $styleSheets = $this->sources($assets->getStyleSheets(false));
@@ -142,59 +94,36 @@ final class ComponentsTest extends FunctionalTestCase
     }
 
     /**
-     * A package with a higher priority replaces a component, and its examples apply
+     * A package with a higher priority replaces a component
      *
      * @return void
      *
      * @throws ContainerExceptionInterface If a service is missing
-     * @throws UnexpectedValueException If an example or mail is missing
      */
     #[Test]
     public function higherPriorityReplacesAComponent(): void
     {
-        $context = $this->get(RenderingContextFactory::class)->create();
-        $context->getTemplatePaths()->setTemplateSource('<twc:mail.button href="https://example.org/" label="Go" />');
         self::assertSame(
             '<a class="Overridden" href="https://example.org/">Go</a>',
-            trim($this->string(new TemplateView($context)->render())),
+            trim($this->render('<twc:mail.button href="https://example.org/" label="Go" />')),
         );
-
-        $component = $this->get(ExampleRenderer::class)->component('twc:mail.button');
-        self::assertSame('tw_base_components', $component->packageKey);
-        $this->expectException(UnexpectedValueException::class);
-        $this->get(ExampleRenderer::class)->render('twc:mail.button', 'default');
     }
 
     /**
-     * Unknown components and examples are errors
+     * Render a template
      *
-     * @return void
+     * @param string $template Source of the template
+     *
+     * @return string
      *
      * @throws ContainerExceptionInterface If a service is missing
-     * @throws UnexpectedValueException If an example or mail is missing
      */
-    #[Test]
-    public function unknownExampleIsAnError(): void
+    private function render(string $template): string
     {
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionCode(1795776202);
-        $this->get(ExampleRenderer::class)->render('twc:test.item', 'missing');
-    }
+        $context = $this->get(RenderingContextFactory::class)->create();
+        $context->getTemplatePaths()->setTemplateSource($template);
 
-    /**
-     * Unknown components are errors
-     *
-     * @return void
-     *
-     * @throws ContainerExceptionInterface If a service is missing
-     * @throws UnexpectedValueException If an example or mail is missing
-     */
-    #[Test]
-    public function unknownComponentIsAnError(): void
-    {
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionCode(1795776203);
-        $this->get(ExampleRenderer::class)->render('twc:test.missing', 'default');
+        return $this->string(new TemplateView($context)->render());
     }
 
     /**

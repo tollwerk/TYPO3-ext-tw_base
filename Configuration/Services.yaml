@@ -8,9 +8,6 @@ services:
     resource: '../Classes/*'
     exclude:
       - '../Classes/Component/Component.php'
-      - '../Classes/Component/Example/Example.php'
-      - '../Classes/Component/Example/Examples.php'
-      - '../Classes/Component/Example/Within.php'
       - '../Classes/Component/Resources.php'
       - '../Classes/FileMetadata/Attribution.php'
       - '../Classes/FileMetadata/License.php'

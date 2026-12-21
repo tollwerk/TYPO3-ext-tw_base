@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Files with mails and examples of components are validated
+ * Files with mails and the modules of components are validated
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -22,7 +22,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Random\RandomException;
 use Tollwerk\TwBase\Component\Component;
 use Tollwerk\TwBase\Component\ComponentLocator;
-use Tollwerk\TwBase\Component\Example\Examples;
 use Tollwerk\TwBase\Exception;
 use Tollwerk\TwBase\Mail\MailDefinition;
 use TYPO3\CMS\Core\Core\Environment;
@@ -32,7 +31,7 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use UnexpectedValueException;
 
 /**
- * Files with mails and examples of components are validated
+ * Files with mails and the modules of components are validated
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -67,78 +66,6 @@ final class DefinitionFilesTest extends UnitTestCase
     }
 
     /**
-     * Invalid files with examples
-     *
-     * @return iterable<string, array{string, integer}>
-     */
-    public static function invalidExamples(): iterable
-    {
-        yield 'no array' => ['"examples"', 1795776102];
-        yield 'no examples' => ['["examples" => []]', 1795776103];
-        $label = '"label" => "A"';
-        yield 'not within what it requires' => [
-            '["requires" => ["twc:event.list"], "examples" => ["a" => [' . $label . ']]]',
-            1795776104,
-        ];
-        yield 'no label' => ['["examples" => ["a" => []]]', 1795776105];
-        $example = static fn(string $more): string => '["examples" => ["a" => [' . $label . ', ' . $more . ']]]';
-        yield 'slot no string' => [$example('"slots" => ["default" => 1]'), 1795776106];
-        yield 'within too short' => [$example('"within" => ["twc:event.list"]'), 1795776107];
-        yield 'arguments no array' => [$example('"arguments" => "x"'), 1795776108];
-        yield 'requires no list' => ['["requires" => [1], "examples" => ["a" => ["label" => "A"]]]', 1795776109];
-        yield 'page 0' => [$example('"page" => 0'), 1795776110];
-        yield 'language below 0' => [$example('"language" => -1'), 1795776110];
-    }
-
-    /**
-     * Invalid examples are errors with a message
-     *
-     * @param string  $content Returned PHP expression
-     * @param integer $code    Expected code
-     *
-     * @return void
-     * @throws UnexpectedValueException If a file is invalid
-     */
-    #[Test]
-    #[DataProvider('invalidExamples')]
-    public function invalidExamplesAreErrors(string $content, int $code): void
-    {
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionCode($code);
-        Examples::fromFile($this->file('Resources/Private/Components/Event/Teaser/Teaser.examples.php', $content));
-    }
-
-    /**
-     * A missing file is an error
-     *
-     * @return void
-     * @throws UnexpectedValueException If a file is invalid
-     */
-    #[Test]
-    public function missingExamplesAreAnError(): void
-    {
-        $this->expectExceptionCode(1795776101);
-        Examples::fromFile($this->folder . '/missing.php');
-    }
-
-    /**
-     * Files are found by the name of their component
-     *
-     * @return void
-     * @throws UnexpectedValueException If a file is invalid
-     */
-    #[Test]
-    public function examplesAreFoundByComponent(): void
-    {
-        $file = $this->file('Resources/Private/Components/Event/Teaser/Teaser.examples.php', '["examples" => []]');
-
-        self::assertSame(
-            ['twc:event.teaser' => $file],
-            Examples::find($this->folder . '/Resources/Private/Components'),
-        );
-    }
-
-    /**
      * An error of tw_base can be caught as one of tw_base and as its kind of the standard library
      *
      * @return void
@@ -147,29 +74,12 @@ final class DefinitionFilesTest extends UnitTestCase
     public function errorsAreThoseOfTwBase(): void
     {
         try {
-            Examples::find($this->folder . '/Missing');
-            self::fail('A missing folder is an error');
+            MailDefinition::fromFile($this->file('Configuration/Mails.php', '"mails"'));
+            self::fail('A file without an array is an error');
         } catch (Exception $exception) {
             self::assertInstanceOf(UnexpectedValueException::class, $exception);
-            self::assertSame(1795871883, $exception->getCode());
+            self::assertSame(1795776301, $exception->getCode());
         }
-    }
-
-    /**
-     * An example within another one goes into its slot "default" unless it names one
-     *
-     * @return void
-     * @throws UnexpectedValueException If a file is invalid
-     */
-    #[Test]
-    public function exampleWithinAnotherOneFillsItsDefaultSlot(): void
-    {
-        $file = $this->file(
-            'Resources/Private/Components/Event/Teaser/Teaser.examples.php',
-            '["examples" => ["a" => ["label" => "A", "within" => ["twc:event.list", "default"]]]]',
-        );
-
-        self::assertSame('default', (Examples::fromFile($file)->examples['a'] ?? null)?->within?->slot);
     }
 
     /**

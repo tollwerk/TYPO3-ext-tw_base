@@ -20,9 +20,6 @@ if (!defined('TYPO3')) {
 $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
 if (is_array($configuration)) {
     $mail = is_array($configuration['MAIL'] ?? null) ? $configuration['MAIL'] : [];
-    $frontend = is_array($configuration['FE'] ?? null) ? $configuration['FE'] : [];
-    $cacheHash = is_array($frontend['cacheHash'] ?? null) ? $frontend['cacheHash'] : [];
-    $excluded = is_array($cacheHash['excludedParameters'] ?? null) ? $cacheHash['excludedParameters'] : [];
 
     $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive($configuration, [
         // The layout "TwBase" for mails, see Tollwerk\TwBase\Mail\Mailer. The key is a number, as TYPO3 sorts the
@@ -30,12 +27,5 @@ if (is_array($configuration)) {
         'MAIL' => is_array($mail['layoutRootPaths'] ?? null)
             ? ['layoutRootPaths' => [20 => 'EXT:tw_base/Resources/Private/Layouts/Email/']]
             : [],
-        // The address of an example of a component needs no cache hash, see
-        // Tollwerk\TwBase\Component\Example\ExampleEndpoint
-        'FE' => ['cacheHash' => ['excludedParameters' => [
-            ...$excluded,
-            Tollwerk\TwBase\Component\Example\ExampleEndpoint::PARAMETER,
-            Tollwerk\TwBase\Component\Example\ExampleEndpoint::SIGNATURE,
-        ]]],
     ]);
 }
