@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\Tests\Functional;
 
 use InvalidArgumentException;
+use Jkphl\HtmlShrink\Sourceopt;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -132,6 +133,9 @@ final class PageShrinkerTest extends FunctionalTestCase
             )
             page.30 = USER_INT
             page.30.userFunc = Tollwerk\TwBaseComponents\Verse->render
+            page.40 = EXTBASEPLUGIN
+            page.40.extensionName = TwBaseComponents
+            page.40.pluginName = Verse
             TYPOSCRIPT);
 
         $first = $this->page();
@@ -140,7 +144,11 @@ final class PageShrinkerTest extends FunctionalTestCase
         self::assertStringContainsString('<p>One two three</p> <pre>a' . "\n" . '  b</pre>', $cached);
         self::assertStringContainsString('<!--INT_SCRIPT.', $cached);
         self::assertStringNotContainsString('Three', $cached);
-        self::assertStringContainsString('<p>Three four</p><p>Five six</p><p>Seven eight</p>', $first);
+        self::assertStringNotContainsString('Nine', $cached);
+        self::assertStringContainsString(
+            '<p>Three four</p><p>Five six</p><p>Seven eight</p><p>Nine ten</p>',
+            $first,
+        );
         self::assertSame($first, $this->page());
     }
 
@@ -203,6 +211,67 @@ final class PageShrinkerTest extends FunctionalTestCase
         $this->site('config.tx_twbase.shrink = sourceopt');
 
         self::assertStringContainsString('<p>One twothree</p>', $this->page());
+    }
+
+    /**
+     * Text with an uncached part in it: in front of the part, the part, behind it
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function edges(): iterable
+    {
+        yield 'space at the end' => ['<p>', 'Hello ', 'world</p>'];
+        yield 'space at the beginning' => ['<p>Hello', ' world', '</p>'];
+        yield 'no space behind a tag' => ['<p><b>Key</b>', 'board', '</p>'];
+        yield 'no space in front of a tag' => ['<p>', 'Key', '<b>board</b></p>'];
+        yield 'space around the part' => ['<p><b>Hello</b> ', 'new', ' <b>world</b></p>'];
+        yield 'space only' => ['<p>Hello', ' ', 'world</p>'];
+        yield 'nothing' => ['<p>Key', '', 'board</p>'];
+        yield 'script behind a text' => ['<p>Key', '<script>a</script>', 'board</p>'];
+        yield 'blocks' => ["<div>a</div>\n", "\n<form>\n  <p>b</p>\n</form>\n", "\n<div>c</div>"];
+        yield 'elements in a line' => ["<p><b>a</b>\n", "<i>b</i>\n", '<b>c</b></p>'];
+    }
+
+    /**
+     * An uncached part looks as if "sourceopt" had shrunk the page with the part in it, as the extension does
+     *
+     * @param string $before Markup in front of the part
+     * @param string $part   Uncached part
+     * @param string $after  Markup behind it
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    #[DataProvider('edges')]
+    public function sourceoptKeepsTheEdgesOfAnUncachedPart(string $before, string $part, string $after): void
+    {
+        $this->site(<<<TYPOSCRIPT
+            config.tx_twbase.shrink = sourceopt
+            page.20 = COA
+            page.20.10 = TEXT
+            page.20.10.value (
+            <section>$before
+            )
+            page.20.20 = COA_INT
+            page.20.20.10 = TEXT
+            page.20.20.10.value (
+            $part
+            )
+            page.20.30 = TEXT
+            page.20.30.value (
+            $after</section>
+            )
+            TYPOSCRIPT);
+
+        self::assertStringContainsString(
+            new Sourceopt()->shrink('<section>' . $before . $part . $after . '</section>'),
+            // A space of the part and one of the page around it look like one
+            str_replace('  ', ' ', $this->page()),
+        );
     }
 
     /**

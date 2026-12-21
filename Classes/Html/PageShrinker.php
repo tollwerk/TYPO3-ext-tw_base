@@ -51,6 +51,13 @@ final readonly class PageShrinker
         . '|<!--\KINT_SCRIPT\.[0-9a-f]{32}(?=-->)~is';
 
     /**
+     * Mark behind an uncached part while it is shrunk
+     *
+     * @var string
+     */
+    private const string END = '<end>';
+
+    /**
      * Shrink a page before TYPO3 caches it
      *
      * The document decides, not its type: TypoScript can set the header with the type of a text file or a feed that
@@ -72,11 +79,14 @@ final readonly class PageShrinker
             return;
         }
 
-        $event->setContent($this->shrinkPart($event->getContent(), ['shrink' => $way], $event->getRequest()));
+        $event->setContent($this->shrink($event->getContent(), ['shrink' => $way], $event->getRequest()));
     }
 
     /**
-     * Shrink HTML and see to it that the uncached parts it has placeholders for are shrunk, too
+     * Shrink an uncached part, whose whitespace at both ends counts, as it stands within a text
+     *
+     * "sourceopt" removes whitespace at the end of a page and puts some in front of a script or a comment, so the part
+     * is shrunk with a tag behind it and gets no space at its beginning that it did not have.
      *
      * @param string                 $content Content
      * @param array<mixed>           $conf    TypoScript with the way to shrink
@@ -89,6 +99,26 @@ final readonly class PageShrinker
     #[AsAllowedCallable]
     public function shrinkPart(string $content, array $conf, ServerRequestInterface $request): string
     {
+        $shrunk = substr($this->shrink($content . self::END, $conf, $request), 0, -strlen(self::END));
+
+        return ltrim($content) === $content ? ltrim($shrunk) : $shrunk;
+    }
+
+    /**
+     * Shrink HTML and see to it that the uncached parts it has placeholders for are shrunk, too
+     *
+     * The placeholders are tags in the meantime, because "sourceopt" puts a space in front of a comment.
+     *
+     * @param string                 $content Content
+     * @param array<mixed>           $conf    TypoScript with the way to shrink
+     * @param ServerRequestInterface $request Request
+     *
+     * @return string Content
+     *
+     * @throws UnexpectedValueException If the TypoScript names an unknown way to shrink
+     */
+    private function shrink(string $content, array $conf, ServerRequestInterface $request): string
+    {
         $shrinker = match ($conf['shrink'] ?? '') {
             'html' => new Html(),
             'sourceopt' => new Sourceopt(),
@@ -97,7 +127,9 @@ final readonly class PageShrinker
                 1797843001,
             ),
         };
+        $content = preg_replace('~<!--(INT_SCRIPT\.[0-9a-f]{32})-->~', '<$1>', $content) ?? $content;
         $content = $shrinker->shrink($content);
+        $content = preg_replace('~<(INT_SCRIPT\.[0-9a-f]{32})>~', '<!--$1-->', $content) ?? $content;
         $pageParts = $request->getAttributes()['frontend.page.parts'] ?? null;
 
         return $pageParts instanceof PageParts ? strtr($content, $this->wrap($pageParts, $content, $conf)) : $content;

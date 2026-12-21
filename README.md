@@ -98,8 +98,9 @@ config.tx_twbase.shrink = html
 ```
 
 - **Arten:** `html` verdichtet nach den Regeln von HTML. `sourceopt` wiederholt die Ausgabe der Extension `sourceopt` 5.2.1 für eine umgezogene Website, deren Texte gleich aussehen müssen. Ein anderer Wert ist ein Fehler.
-- **Ungecachte Teile** wie Formulare setzt TYPO3 bei jedem Aufruf in die gecachte Seite ein. Jeder solche Teil aus `USER_INT`, `COA_INT` oder einem ungecachten Extbase-Plugin wird unmittelbar vorher für sich verdichtet, auch einer in einem anderen. In `pre`, `textarea`, `script`, `style` und in Attributen bleibt er unverändert, ebenso ein Teil aus `stdWrap.postUserFuncInt`.
+- **Ungecachte Teile** wie Formulare setzt TYPO3 bei jedem Aufruf in die gecachte Seite ein. Jeder solche Teil aus `USER_INT`, `COA_INT` oder einem ungecachten Extbase-Plugin wird unmittelbar vorher für sich verdichtet, auch einer in einem anderen. Leerraum an seinem Anfang und Ende bleibt als Leerzeichen erhalten, damit Wörter im Satz getrennt bleiben. In `pre`, `textarea`, `script`, `style` und in Attributen bleibt er unverändert, ebenso ein Teil aus `stdWrap.postUserFuncInt`.
 - **Grenzen:** Verdichtet werden allein Seiten, die mit `<!DOCTYPE html>` beginnen. Auf einer Seite mit ungecachten Teilen setzt TYPO3 Titel, Metadaten, CSS und JavaScript erst nach dem Cache ein; diese Zeilen im Kopf und am Ende der Seite bleiben unverdichtet.
+- **Content Security Policy:** `sourceopt` verträgt sich nicht mit Prüfsummen für eingebettete Skripte und Stile (`useNonce: false` in `csp.yaml`). TYPO3 bildet sie vor der Verdichtung, `sourceopt` entfernt danach auch in Skripten und Stilen leere Zeilen, und der Browser blockiert sie. Einmalwerte, die Voreinstellung von TYPO3, und `html` sind nicht betroffen.
 
 ## Entwicklung
 
