@@ -213,7 +213,7 @@ final class IconTest extends FunctionalTestCase
     }
 
     /**
-     * Body of a response after the middleware
+     * Body of a response after the middleware, which has to have the length its header names
      *
      * @param string $body Body of the response of the page
      * @param string $type Content type
@@ -247,7 +247,8 @@ final class IconTest extends FunctionalTestCase
             #[Override]
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
-                $response = new Response(null, 200, ['Content-Type' => $this->type]);
+                $length = (string) \strlen($this->body);
+                $response = new Response(null, 200, ['Content-Type' => $this->type, 'Content-Length' => $length]);
                 $response->getBody()->write($this->body);
 
                 return $response;
@@ -255,7 +256,11 @@ final class IconTest extends FunctionalTestCase
         };
         $middleware = new IconSprite(new IconLibrary(), new StreamFactory());
 
-        return (string) $middleware->process(new ServerRequest(), $handler)->getBody();
+        $response = $middleware->process(new ServerRequest(), $handler);
+        $content = (string) $response->getBody();
+        self::assertSame((string) \strlen($content), $response->getHeaderLine('Content-Length'));
+
+        return $content;
     }
 
     /**

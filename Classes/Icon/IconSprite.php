@@ -99,10 +99,16 @@ final readonly class IconSprite implements MiddlewareInterface
 
         $content = (string) $response->getBody();
         $complete = $this->insert($content);
+        if ($content === $complete) {
+            return $response;
+        }
 
-        return $content === $complete
-            ? $response
-            : $response->withBody($this->streamFactory->createStream($complete));
+        // TYPO3 has measured the page before; with the former length, its end would not arrive
+        if ($response->hasHeader('Content-Length')) {
+            $response = $response->withHeader('Content-Length', (string) \strlen($complete));
+        }
+
+        return $response->withBody($this->streamFactory->createStream($complete));
     }
 
     /**
