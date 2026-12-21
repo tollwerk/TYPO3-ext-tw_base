@@ -18,7 +18,6 @@
         "saschaegerer/phpstan-typo3": "*",
         "ssch/typo3-rector": "^3.18",
         "tollwerk/guidelines": "dev-main",
-        "tollwerk/tw-kaleidoskop": "^14.0@dev",
         "typo3/testing-framework": "^9.7"
     },
     "suggest": {
@@ -34,11 +33,6 @@
             "name": "tollwerk-guidelines",
             "type": "vcs",
             "url": "git@code.tollwerk.net:tollwerk/guidelines.git"
-        },
-        {
-            "name": "tollwerk-tw-kaleidoskop",
-            "type": "vcs",
-            "url": "git@code.tollwerk.net:tollwerk/typo3/extensions/tw-kaleidoskop.git"
         }
     ],
     "minimum-stability": "stable",
