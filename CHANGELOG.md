@@ -16,6 +16,7 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 - Ein Verzeichnis der Mails aller Extensions aus `Configuration/Mails.php`, `Mailer::composeExample()` und `MailInspector` für die Tests, auch für den Kontrast.
 - `PageShrinker` verdichtet das HTML einer Seite vor dem Seiten-Cache und ungecachte Teile vor dem Einsetzen, mit `config.tx_twbase.shrink` je Seite einstellbar. Leerraum am Rand eines ungecachten Teils bleibt als Leerzeichen erhalten.
 
+- Felder für Darstellung und Sprache der Überschrift eines Inhaltselements und für die Sprache eines Seitentitels, wie in 4.x. Ein Sitepackage nimmt sie in seine Paletten auf. Jede Sprache steht einmal zur Wahl.
 - Das Interface `Tollwerk\TwBase\Exception`, das jede Exception von tw_base implementiert. Die Exceptions unter `Tollwerk\TwBase\Exception\` erben von ihrer Klasse der Standardbibliothek oder, für View-Helper, von der Exception der View-Helper von Fluid; wer `UnexpectedValueException` fängt, fängt sie weiter.
 - Abhängigkeiten: `tijsverkoyen/css-to-inline-styles` schreibt die Styles der Mails in die Attribute `style`, weil viele Programme für Mails Stylesheets im Kopf übergehen; `typo3/cms-filemetadata` bringt die Felder `creator` und `source` der Urheberangabe; `jkphl/html-shrink` verdichtet HTML und kommt nur in Websites hinzu, die die Verdichtung einschalten; `jsdom` gibt den Tests des JavaScript ein DOM ohne Browser.
 - `docs/datenschutz.md` nennt die personenbezogenen Daten, die die Extension verarbeitet.

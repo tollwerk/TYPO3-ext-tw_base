@@ -3,6 +3,14 @@
     <file source-language="en" target-language="it" datatype="plaintext" original="EXT:tw_base/Resources/Private/Language/locallang_db.xlf" product-name="tw_base">
         <header/>
         <body>
+            <trans-unit id="language.current" resname="language.current">
+                <source>Current language of the page</source>
+                <target state="translated">Lingua attuale della pagina</target>
+            </trans-unit>
+            <trans-unit id="pages.tx_twbase_title_language" resname="pages.tx_twbase_title_language">
+                <source>Language of the title</source>
+                <target state="translated">Lingua del titolo</target>
+            </trans-unit>
             <trans-unit id="sys_file_metadata.palette.attribution" resname="sys_file_metadata.palette.attribution">
                 <source>Attribution</source>
                 <target state="translated">Attribuzione</target>
@@ -62,6 +70,42 @@
             <trans-unit id="sys_file_metadata.tx_twbase_license_url" resname="sys_file_metadata.tx_twbase_license_url">
                 <source>Address of the licence text</source>
                 <target state="translated">Indirizzo del testo della licenza</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_language" resname="tt_content.tx_twbase_heading_language">
+                <source>Language of the heading</source>
+                <target state="translated">Lingua dell’intestazione</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type" resname="tt_content.tx_twbase_heading_type">
+                <source>Appearance</source>
+                <target state="translated">Aspetto</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type.0" resname="tt_content.tx_twbase_heading_type.0">
+                <source>Automatic</source>
+                <target state="translated">Automatico</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type.1" resname="tt_content.tx_twbase_heading_type.1">
+                <source>Heading level 1 (xx-large)</source>
+                <target state="translated">Intestazione di livello 1 (xx-large)</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type.2" resname="tt_content.tx_twbase_heading_type.2">
+                <source>Heading level 2 (x-large)</source>
+                <target state="translated">Intestazione di livello 2 (x-large)</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type.3" resname="tt_content.tx_twbase_heading_type.3">
+                <source>Heading level 3 (large)</source>
+                <target state="translated">Intestazione di livello 3 (large)</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type.4" resname="tt_content.tx_twbase_heading_type.4">
+                <source>Heading level 4 (medium)</source>
+                <target state="translated">Intestazione di livello 4 (medium)</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type.5" resname="tt_content.tx_twbase_heading_type.5">
+                <source>Heading level 5 (small)</source>
+                <target state="translated">Intestazione di livello 5 (small)</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_heading_type.6" resname="tt_content.tx_twbase_heading_type.6">
+                <source>Heading level 6 (x-small)</source>
+                <target state="translated">Intestazione di livello 6 (x-small)</target>
             </trans-unit>
         </body>
     </file>

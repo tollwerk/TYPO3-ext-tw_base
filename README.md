@@ -28,6 +28,18 @@ Die alten Spalten bleiben, bis der Datenbankvergleich sie entfernen darf.
 
 Die Urheberangabe gilt in jeder Sprache gleich, wie `creator` im Core; nur der Name einer eigenen Lizenz lässt sich übersetzen. Der Alternativtext ist wie in 4.x Pflicht, auch für Videos.
 
+## Überschriften
+
+`base:heading` berechnet die Ebene einer Überschrift aus ihrer Stelle im Aufbau der Seite. Eine ausdrückliche Ebene von 1 bis 6 gilt unverändert; `type` legt das Aussehen unabhängig von der Ebene fest, und Ebenen ab 100 ergeben eine versteckte Überschrift der berechneten Ebene.
+
+Für die Redaktion legt `tw_base` drei Felder an: `tx_twbase_heading_type` (Darstellung) und `tx_twbase_heading_language` (Sprache) für die Überschrift eines Inhaltselements sowie `tx_twbase_title_language` für den Titel einer Seite. Sie erscheinen im Formular, sobald ein Sitepackage sie in eine Palette aufnimmt:
+
+```php
+ExtensionManagementUtility::addFieldsToPalette('tt_content', 'headers', 'tx_twbase_heading_type', 'after:header_layout');
+```
+
+`LanguageItems` liefert die Sprachen nach ISO 639-1 mit ihrem eigenen und ihrem englischen Namen. Andere Felder binden es über `itemsProcessors` ein.
+
 ## Urheberangaben
 
 `base:file.attribution` liefert die Urheberangabe einer Datei oder einer Referenz darauf als `Attribution`: Urheberin oder Urheber mit Adresse, Quelle, Jahr und Lizenz mit Name und Adresse; ohne Urheber und Lizenz NULL. `base:file.uri` liefert die absolute Adresse des Originals, nicht die einer verarbeiteten Kopie.
