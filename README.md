@@ -1,6 +1,6 @@
 # tw_base
 
-`tw_base` bringt Grundlagen für Websites mit TYPO3 14: Überschriften mit passender Ebene, strukturierte Daten als JSON-LD, responsive Bilder, Informationen zu Links, die Urheberangaben von Dateien, die Infrastruktur für Fluid-Komponenten aller Pakete von tollwerk und barrierefreie Mails.
+`tw_base` bringt Grundlagen für Websites mit TYPO3 14: Überschriften mit passender Ebene, strukturierte Daten als JSON-LD, responsive Bilder, SVG-Symbole mit Sprite, Informationen zu Links, die Urheberangaben von Dateien, die Infrastruktur für Fluid-Komponenten aller Pakete von tollwerk und barrierefreie Mails.
 
 Texte der Mails, des Backends und der Einstellungen gibt es auf Englisch, Deutsch, Spanisch, Französisch und Italienisch.
 
@@ -61,6 +61,27 @@ enhance('.FormField__input', (input) => { /* … */ });
 ```
 
 Mit dem Modul einer Komponente meldet der Listener auch `enhance.js` an. So steht `@tollwerk/tw-base/` in der Import Map der Seite, auch wenn das Paket der Komponente `tw_base` nicht unter `dependencies` nennt; TYPO3 gibt im Frontend nur die Präfixe der Pakete aus, deren Module die Seite lädt, und die ihrer Abhängigkeiten.
+
+## Symbole
+
+`base:icon` setzt ein SVG-Symbol an seine Stelle, in der Größe seiner `viewBox` und in der Farbe, die das CSS vorgibt:
+
+```html
+<base:icon icon="Plus" class="Icon--type-link" />
+```
+
+Jede Extension und jedes Sitepackage meldet seinen Ordner mit Symbolen in `ext_localconf.php` unter einer eigenen Zahl an. Gibt es ein Symbol in mehreren Ordnern, gilt das aus dem Ordner mit der höheren Zahl:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['iconFolders'][100] = 'EXT:tollwerk/Resources/Private/Icons';
+```
+
+- **Sprite:** Vorlagen setzen jedes Symbol als Verweis ein. Die Middleware `IconSprite` zählt die Verweise in der fertigen Seite, auch in ungecachten Teilen wie Formularen. Ein Symbol mit mindestens zwei Verwendungen kommt in den Sprite am Anfang von `<body>`, ein einzelnes steht direkt an seiner Stelle. In HTML ohne `<body>`, etwa einem nachgeladenen Teil, steht jedes Symbol an seiner Stelle.
+- **CSS:** Regeln für Teile innerhalb eines Symbols greifen im Sprite nicht über das Element um das Symbol. Farbe, Füllung und Strich gehören deshalb an `.Icon`, von dort erbt sie auch ein Symbol aus dem Sprite.
+- **Barrierefreiheit:** Hilfstechnik übergeht das Symbol (`aria-hidden="true"`); die Bedeutung steht im Text daneben.
+- **Klassen:** `type` (`inline`, `outline`, `opaque`) und `theme` ergeben Klassen wie `Icon--inline` und `Icon--theme-default`, `class` ergänzt weitere.
+- **Unbekannte Symbole** hinterlassen einen HTML-Kommentar.
+- **Auswahl im Backend:** Ein Feld vom Typ `select` bietet alle Symbole mit `'itemsProcFunc' => IconLibrary::class . '->addItems'` an und speichert den Dateinamen, den `base:icon` versteht.
 
 ## Mails
 

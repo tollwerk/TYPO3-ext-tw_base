@@ -12,5 +12,6 @@ services:
       - '../Classes/FileMetadata/Attribution.php'
       - '../Classes/FileMetadata/License.php'
       - '../Classes/Heading/HeadingContext.php'
+      - '../Classes/Icon/Icon.php'
       - '../Classes/Mail/MailDefinition.php'
       - '../Classes/Mail/MailExample.php'
