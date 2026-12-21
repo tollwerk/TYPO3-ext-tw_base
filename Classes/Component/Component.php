@@ -19,7 +19,7 @@ namespace Tollwerk\TwBase\Component;
  * A component whose template a package provides
  *
  * The template lives in "Resources/Private/Components" of the package, its resources under the same path in
- * "Resources/Public/Components" and its examples next to the template.
+ * "Resources/Public/Components".
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -74,16 +74,6 @@ final readonly class Component
     public function isPage(): bool
     {
         return 1 === preg_match('/^[^.]+\.page$/', $this->name);
-    }
-
-    /**
-     * Absolute path of the file with the examples, which may not exist
-     *
-     * @return string
-     */
-    public function examplesFile(): string
-    {
-        return $this->packagePath . self::TEMPLATES . $this->path . '.examples.php';
     }
 
     /**
