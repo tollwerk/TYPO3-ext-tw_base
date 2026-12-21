@@ -1,6 +1,6 @@
 # tw_base
 
-`tw_base` bringt Grundlagen für Websites mit TYPO3 14: Überschriften mit passender Ebene, strukturierte Daten als JSON-LD, responsive Bilder, SVG-Symbole mit Sprite, Informationen zu Links, die Urheberangaben von Dateien, die Infrastruktur für Fluid-Komponenten aller Pakete von tollwerk und barrierefreie Mails.
+`tw_base` bringt Grundlagen für Websites mit TYPO3 14: Überschriften mit passender Ebene, strukturierte Daten als JSON-LD, responsive Bilder, SVG-Symbole mit Sprite, Handlungsaufforderungen, Informationen zu Links, die Urheberangaben von Dateien, die Infrastruktur für Fluid-Komponenten aller Pakete von tollwerk und barrierefreie Mails.
 
 Texte der Mails, des Backends und der Einstellungen gibt es auf Englisch, Deutsch, Spanisch, Französisch und Italienisch.
 
@@ -82,6 +82,17 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['iconFolders'][100] = 'EXT:tol
 - **Klassen:** `type` (`inline`, `outline`, `opaque`) und `theme` ergeben Klassen wie `Icon--inline` und `Icon--theme-default`, `class` ergänzt weitere.
 - **Unbekannte Symbole** hinterlassen einen HTML-Kommentar.
 - **Auswahl im Backend:** Ein Feld vom Typ `select` bietet alle Symbole mit `'itemsProcFunc' => IconLibrary::class . '->addItems'` an und speichert den Dateinamen, den `base:icon` versteht.
+
+## Handlungsaufforderung
+
+`base:cta` ergibt einen Verweis oder eine Schaltfläche mit denselben Klassen; das CSS bringt die Website mit:
+
+```html
+<base:cta href="{f:uri.page(pageUid: 3)}">Kontakt aufnehmen</base:cta>
+<base:cta cta-type="button" cta-style="outline" type="button">Abspielen</base:cta>
+```
+
+`cta-style` und `cta-theme` ergeben die Klassen `CallToAction--…` und `CallToAction--theme-…`, `cta-invert` die Klasse `CallToAction--inverted`. Alle übrigen Angaben werden zu Attributen. `target` gilt allein für Verweise, `disabled` allein für Schaltflächen. Eine Schaltfläche ohne `type` sendet das umgebende Formular ab.
 
 ## Mails
 
