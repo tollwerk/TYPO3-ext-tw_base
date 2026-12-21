@@ -94,6 +94,21 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['iconFolders'][100] = 'EXT:tol
 
 `cta-style` und `cta-theme` ergeben die Klassen `CallToAction--…` und `CallToAction--theme-…`, `cta-invert` die Klasse `CallToAction--inverted`. Alle übrigen Angaben werden zu Attributen. `target` gilt allein für Verweise, `disabled` allein für Schaltflächen. Eine Schaltfläche ohne `type` sendet das umgebende Formular ab.
 
+## Markup, das JavaScript braucht
+
+`base:script.write` hält Bedienelemente zurück, die ohne JavaScript keinen Sinn haben, etwa die Steuerung eines Karussells:
+
+```html
+<base:script.write condition="navigator.share" excludeTypes="2800">
+    <button type="button" class="Share">Teilen</button>
+</base:script.write>
+```
+
+- **Datenblock:** Das Markup steht in `<script type="text/html" data-write="…">`. Browser ohne JavaScript und Textbrowser zeigen davon nichts, und eine Content Security Policy ohne eingebettete Skripte bleibt möglich. Die gemeinsame Laufzeit ersetzt den Block durch sein Markup, bevor `enhance()` die Module der Komponenten aufruft; ein Modul findet die Elemente wie alle anderen über seinen Selektor.
+- **`condition`** nennt eine Eigenschaft, die der Browser haben muss, als Pfad ab `window`. Andere Ausdrücke sind nicht möglich.
+- **`excludeTypes`** nennt Seitentypen, die das Markup nicht bekommen.
+- **Grenze:** Der Inhalt darf kein `<script>` enthalten, denn dessen Ende beendet auch den Datenblock.
+
 ## Mails
 
 `Tollwerk\TwBase\Mail\Mailer` verschickt Mails mit `FluidEmail` des Core, immer als Text und als HTML. Der Mailer erzeugt sie mit der `TemplatedEmailFactory`, also gelten auch die Pfade einer Site in `email.templateRootPaths` und `email.layoutRootPaths`. Eine Extension legt ihre Vorlagen unter einer eigenen Zahl in `$GLOBALS['TYPO3_CONF_VARS']['MAIL']['templateRootPaths']` ab, denn TYPO3 ordnet die Pfade nach ihren Zahlen und hängt die einer Site mit der nächsten Zahl an; ein Schlüssel aus Text bricht die Mails aller Extensions ab. Der Core belegt 0 und 10, `tw_base` legt sein Layout unter 20 ab. Eine Vorlage hat je eine Datei `.fluid.html` und `.fluid.txt` mit `<f:layout name="TwBase" />`, dem Abschnitt `Main` und dem Abschnitt `Reason`, der in einem Satz sagt, warum die Person die Mail bekommt:
