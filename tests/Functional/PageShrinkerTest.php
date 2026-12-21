@@ -76,6 +76,10 @@ final class PageShrinkerTest extends FunctionalTestCase
      */
     #[Override]
     protected array $configurationToUseInTestInstance = [
+        'EXTCONF' => ['tw_base' => ['iconFolders' => [
+            100 => 'EXT:tw_base/tests/Functional/Fixtures/Icons/Site',
+            10 => 'EXT:tw_base/tests/Functional/Fixtures/Icons/Base',
+        ]]],
         'SYS' => ['caching' => ['cacheConfigurations' => ['pages' => ['backend' => Typo3DatabaseBackend::class]]]],
     ];
 
@@ -333,6 +337,38 @@ final class PageShrinkerTest extends FunctionalTestCase
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionCode(1797843001);
         $this->page();
+    }
+
+    /**
+     * An icon in the cached page and in an uncached part counts twice, so the page gets a sprite in each request, while
+     * the cache holds the references
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws NoSuchCacheException If there is no page cache
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    public function iconsOfUncachedPartsCount(): void
+    {
+        $this->site(<<<'TYPOSCRIPT'
+            config.tx_twbase.shrink = html
+            page.20 = TEXT
+            page.20.value = <svg><use xlink:href="#icon-Plus"/></svg>
+            page.30 = COA_INT
+            page.30.10 = TEXT
+            page.30.10.value = <svg><use xlink:href="#icon-Plus"/></svg><b><use xlink:href="#icon-WindowExternal"/></b>
+            TYPOSCRIPT);
+
+        foreach ([$this->page(), $this->page()] as $page) {
+            self::assertStringContainsString('aria-hidden="true"><g id="icon-Plus">', $page);
+            self::assertSame(2, substr_count($page, 'href="#icon-Plus"'));
+            self::assertStringContainsString('<b><path d="M2 2h2"/></b>', $page);
+        }
+
+        self::assertStringNotContainsString('<g id="icon-Plus">', $this->cachedPage());
     }
 
     /**
