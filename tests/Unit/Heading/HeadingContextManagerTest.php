@@ -67,6 +67,24 @@ final class HeadingContextManagerTest extends UnitTestCase
     }
 
     /**
+     * A level counts as skipped after the previous heading, not after the one of the section around
+     *
+     * @return void
+     */
+    public function testSectionOnTheSameLevelSkipsNothing(): void
+    {
+        $manager = new HeadingContextManager(new NullLogger());
+        $page = $manager->setUp();
+        $manager->setUp();
+        $manager->restore($page->marker);
+
+        self::assertSame([], $manager->setUp(3)->skipped);
+
+        $manager->reset();
+        self::assertSame([1], $manager->setUp(2)->skipped);
+    }
+
+    /**
      * The visual type can differ from the level; omitted or 0, it is the type of the level
      *
      * @return void

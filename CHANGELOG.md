@@ -15,7 +15,6 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 - Das Site Set `tollwerk/tw-base` mit Absender, Kontaktadresse und Impressum für die Fußzeile der Mails; Antworten gehen an die Kontaktadresse.
 - Ein Verzeichnis der Mails aller Extensions aus `Configuration/Mails.php`, `Mailer::composeExample()` und `MailInspector` für die Tests, auch für den Kontrast.
 - `PageShrinker` verdichtet das HTML einer Seite vor dem Seiten-Cache und ungecachte Teile vor dem Einsetzen, mit `config.tx_twbase.shrink` je Seite einstellbar. Leerraum am Rand eines ungecachten Teils bleibt als Leerzeichen erhalten.
-
 - Felder für Darstellung und Sprache der Überschrift eines Inhaltselements und für die Sprache eines Seitentitels, wie in 4.x. Ein Sitepackage nimmt sie in seine Paletten auf. Jede Sprache steht einmal zur Wahl.
 - Das Interface `Tollwerk\TwBase\Exception`, das jede Exception von tw_base implementiert. Die Exceptions unter `Tollwerk\TwBase\Exception\` erben von ihrer Klasse der Standardbibliothek oder, für View-Helper, von der Exception der View-Helper von Fluid; wer `UnexpectedValueException` fängt, fängt sie weiter.
 - Abhängigkeiten: `tijsverkoyen/css-to-inline-styles` schreibt die Styles der Mails in die Attribute `style`, weil viele Programme für Mails Stylesheets im Kopf übergehen; `typo3/cms-filemetadata` bringt die Felder `creator` und `source` der Urheberangabe; `jkphl/html-shrink` verdichtet HTML und kommt nur in Websites hinzu, die die Verdichtung einschalten; `jsdom` gibt den Tests des JavaScript ein DOM ohne Browser.
@@ -26,6 +25,7 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 - Neu geschrieben für TYPO3 14, bisher als Pfad-Paket in der Website des Accessibility Club entwickelt. Die Fassung davor liegt im Zweig `4.x`.
 - Name, Adresse und Quelle der Urheberangabe heißen jetzt `creator` und `source` wie in EXT:filemetadata und `tx_twbase_creator_url`, statt `tx_twbase_author`, `tx_twbase_author_url` und `tx_twbase_source_url` aus 4.x. Der Upgrade-Wizard `twBase_attributionFrom4x` überträgt die alten Werte, wo die neuen Felder leer sind, und ersetzt NULL im Jahr und in den Feldern der Lizenz, an dem der Datenbankvergleich sonst scheitert; das README beschreibt die Schritte.
 - Adresse, Jahr, Lizenz und Adresse der Lizenz gelten in jeder Sprache gleich (`l10n_mode` `exclude`), wie `creator`; übersetzte Seiten mischen nach einer Korrektur nicht mehr den neuen Namen mit der alten Lizenz.
+- Eine Überschrift gilt als Sprung (`Heading--skipped` und Warnung im Protokoll), wenn sie gegenüber der vorigen Überschrift eine Ebene auslässt. In 4.x zählte die Ebene des umgebenden Bereichs; das meldete auch richtige Gliederungen.
 - Der Alternativtext in den Metadaten ist wieder Pflicht wie in 4.x, und Videos haben wieder ein Feld dafür.
 - phpcs, PHPStan, Rector und PHP CS Fixer prüfen auch `ext_localconf.php` und das PHP der Komponenten.
 - Die Tests des `ComponentLocator` nehmen einen `PackageManager` ohne Pakete statt eines anonymen Stubs.

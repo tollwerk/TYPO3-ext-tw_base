@@ -61,6 +61,15 @@ final class HeadingContextManager
     private int $currentLevel = 0;
 
     /**
+     * Level of the previous heading, which decides whether the next one skips a level
+     *
+     * The current level is not enough: it belongs to the section around, where a heading may have gone deeper before.
+     *
+     * @var integer
+     */
+    private int $previousLevel = 0;
+
+    /**
      * Visual type of the current heading as a level
      *
      * @var integer
@@ -103,12 +112,13 @@ final class HeadingContextManager
         $hidden = $hidden || ($level >= self::HIDDEN_LEVELS);
         $level = ($level > 0) && ($level < self::HIDDEN_LEVELS) ? $level : max(1, $this->currentLevel + 1);
         $afterLevel = min(max(1, $this->currentLevel), $level);
-        $skipped = ($level - $this->currentLevel > 1) ? range($this->currentLevel + 1, $level - 1) : [];
+        $skipped = ($level - $this->previousLevel > 1) ? range($this->previousLevel + 1, $level - 1) : [];
         if ($skipped !== []) {
             $this->logger->warning('A heading skips the levels {levels}', ['levels' => implode(', ', $skipped)]);
         }
 
         $this->currentLevel = $level;
+        $this->previousLevel = $level;
         // 0 means the type of the level, as in earlier major versions; Fluid also turns an empty integer into 0
         $this->currentType = (($visualType ?? 0) > 0) ? $visualType : $level;
         $context = new HeadingContext(
@@ -220,6 +230,7 @@ final class HeadingContextManager
     public function reset(): void
     {
         $this->currentLevel = 0;
+        $this->previousLevel = 0;
         $this->currentType = 0;
         $this->contexts = [];
     }
