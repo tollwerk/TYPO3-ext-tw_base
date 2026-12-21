@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "87aff110bde90d10bd33b63322015e3f",
+    "content-hash": "f34ed752a9dfe798f3ef1eab8b372111",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -8486,6 +8486,70 @@
             "published-time": "2025-03-19T14:50:06+00:00"
         },
         {
+            "name": "jkphl/html-shrink",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "git@code.tollwerk.net:joschi-kuphal/html-shrink.git",
+                "reference": "054916ae4773e8c634586503c8cf8a55470ed51f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://code.tollwerk.net/api/v4/projects/joschi-kuphal%2Fhtml-shrink/repository/archive.zip?sha=054916ae4773e8c634586503c8cf8a55470ed51f",
+                "reference": "054916ae4773e8c634586503c8cf8a55470ed51f",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.5"
+            },
+            "require-dev": {
+                "tollwerk/guidelines": "dev-main"
+            },
+            "default-branch": true,
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Jkphl\\HtmlShrink\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Jkphl\\HtmlShrink\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "post-install-cmd": [
+                    "test ! -x vendor/bin/guidelines || vendor/bin/guidelines install"
+                ],
+                "post-update-cmd": [
+                    "test ! -x vendor/bin/guidelines || vendor/bin/guidelines install"
+                ],
+                "check": [
+                    "guidelines gate"
+                ],
+                "fix": [
+                    "guidelines fix"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Joschi Kuphal",
+                    "email": "joschi@tollwerk.de",
+                    "homepage": "https://jkphl.is",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Shrinks HTML, from whitespace onwards, without dependencies",
+            "support": {
+                "source": "https://code.tollwerk.net/joschi-kuphal/html-shrink/-/tree/main",
+                "issues": "https://code.tollwerk.net/joschi-kuphal/html-shrink/-/issues"
+            },
+            "time": "2026-12-21T09:10:02+01:00"
+        },
+        {
             "name": "justinrainbow/json-schema",
             "version": "6.16.0",
             "source": {
@@ -13173,6 +13237,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "jkphl/html-shrink": 20,
         "tollwerk/guidelines": 20
     },
     "prefer-stable": true,

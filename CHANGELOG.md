@@ -12,9 +12,10 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 - Komponenten für Mails unter `twc:mail.*`: Rahmen, Fußzeile, Absatz, Button, Code, Angaben und Hinweis, gestaltet über Tokens, die eine Site in den Einstellungen `twBase.mail.tokens.*` ändert; `StyleInliner` schreibt die Styles inline, mit `tijsverkoyen/css-to-inline-styles`, und beim Versand noch einmal, damit spätere Änderungen an der Mail sie nicht verwerfen.
 - Das Site Set `tollwerk/tw-base` mit Absender, Kontaktadresse und Impressum für die Fußzeile der Mails; Antworten gehen an die Kontaktadresse.
 - Ein Verzeichnis der Mails aller Extensions aus `Configuration/Mails.php`, `Mailer::composeExample()` und `MailInspector` für die Tests, auch für den Kontrast.
+- `PageShrinker` verdichtet das HTML einer Seite vor dem Seiten-Cache und ungecachte Teile vor dem Einsetzen, mit `config.tx_twbase.shrink` je Seite einstellbar.
 
 - Das Interface `Tollwerk\TwBase\Exception`, das jede Exception von tw_base implementiert. Die Exceptions unter `Tollwerk\TwBase\Exception\` erben von ihrer Klasse der Standardbibliothek oder, für View-Helper, von der Exception der View-Helper von Fluid; wer `UnexpectedValueException` fängt, fängt sie weiter. Ein Beispiel antwortet nur auf Fehler von tw_base mit dem Status 404, andere gehen an die Behandlung von TYPO3.
-- Abhängigkeiten: `tijsverkoyen/css-to-inline-styles` schreibt die Styles der Mails in die Attribute `style`, weil viele Programme für Mails Stylesheets im Kopf übergehen; `typo3/cms-filemetadata` bringt die Felder `creator` und `source` der Urheberangabe; `jsdom` gibt den Tests des JavaScript ein DOM ohne Browser.
+- Abhängigkeiten: `tijsverkoyen/css-to-inline-styles` schreibt die Styles der Mails in die Attribute `style`, weil viele Programme für Mails Stylesheets im Kopf übergehen; `typo3/cms-filemetadata` bringt die Felder `creator` und `source` der Urheberangabe; `jkphl/html-shrink` verdichtet HTML und kommt nur in Websites hinzu, die die Verdichtung einschalten; `jsdom` gibt den Tests des JavaScript ein DOM ohne Browser.
 - `docs/datenschutz.md` nennt die personenbezogenen Daten, die die Extension verarbeitet.
 
 ### Geändert
