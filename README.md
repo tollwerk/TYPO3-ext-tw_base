@@ -62,6 +62,8 @@ enhance('.FormField__input', (input) => { /* … */ });
 
 Mit dem Modul einer Komponente meldet der Listener auch `enhance.js` an. So steht `@tollwerk/tw-base/` in der Import Map der Seite, auch wenn das Paket der Komponente `tw_base` nicht unter `dependencies` nennt; TYPO3 gibt im Frontend nur die Präfixe der Pakete aus, deren Module die Seite lädt, und die ihrer Abhängigkeiten.
 
+Eine Seite kommt mit `config.tx_twbase.resources = 0` ohne die Ressourcen ihrer Komponenten aus, etwa ein Seitentyp, der das reine HTML zeigt. Markup aus `base:script.write` schließt ein solcher Seitentyp mit `excludeTypes` aus.
+
 ## Symbole
 
 `base:icon` setzt ein SVG-Symbol an seine Stelle, in der Größe seiner `viewBox` und in der Farbe, die das CSS vorgibt:

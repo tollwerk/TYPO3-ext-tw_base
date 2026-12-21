@@ -16,9 +16,11 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\Component\EventListener;
 
 use LogicException;
+use Psr\Http\Message\ServerRequestInterface;
 use Tollwerk\TwBase\Component\ComponentLocator;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Page\AssetCollector;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Fluid\Event\RenderComponentEvent;
 
 /**
@@ -68,6 +70,10 @@ final readonly class RegisterResources
     #[AsEventListener('tollwerk/tw-base/register-component-resources')]
     public function __invoke(RenderComponentEvent $event): void
     {
+        if (!$this->wanted($event->getRequest())) {
+            return;
+        }
+
         $component = $this->locator->locate($event->getComponentCollection(), $event->getViewHelperName());
         if (!$component instanceof \Tollwerk\TwBase\Component\Component) {
             return;
@@ -98,5 +104,20 @@ final readonly class RegisterResources
 
         $this->assetCollector->addJavaScriptModule(self::RUNTIME);
         $this->assetCollector->addJavaScriptModule($resources->module);
+    }
+
+    /**
+     * Whether a page gets the resources of its components, as config.tx_twbase.resources of its TypoScript says
+     *
+     * @param ServerRequestInterface|null $request Request
+     *
+     * @return boolean
+     */
+    private function wanted(?ServerRequestInterface $request): bool
+    {
+        $typoScript = $request?->getAttribute('frontend.typoscript');
+        $options = $typoScript instanceof FrontendTypoScript ? $typoScript->getConfigArray()['tx_twbase.'] ?? [] : [];
+
+        return !\is_array($options) || '0' !== ($options['resources'] ?? '');
     }
 }

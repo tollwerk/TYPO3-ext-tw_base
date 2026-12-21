@@ -15,11 +15,17 @@ declare(strict_types=1);
 
 namespace Tollwerk\TwBase\Tests\Functional;
 
+use InvalidArgumentException;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Tollwerk\TwBase\Component\EventListener\RegisterResources;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Page\AssetCollector;
+use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Fluid\Fluid\View\TemplateView;
@@ -94,6 +100,32 @@ final class ComponentsTest extends FunctionalTestCase
     }
 
     /**
+     * A page whose TypoScript wants no resources renders its components without them
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    #[Test]
+    public function aPageCanRenderWithoutResources(): void
+    {
+        $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $typoScript->setConfigArray(['tx_twbase.' => ['resources' => '0']]);
+        $request = new ServerRequest('https://example.org/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('frontend.typoscript', $typoScript);
+
+        $markup = $this->render('<twc:test.page><twc:test.item title="Write tests" /></twc:test.page>', $request);
+
+        $assets = $this->get(AssetCollector::class);
+        self::assertStringContainsString('Write tests', $markup);
+        self::assertSame([], $assets->getStyleSheets());
+        self::assertSame([], $assets->getInlineStyleSheets());
+        self::assertSame([], $assets->getJavaScriptModules());
+    }
+
+    /**
      * A package with a higher priority replaces a component
      *
      * @return void
@@ -112,15 +144,16 @@ final class ComponentsTest extends FunctionalTestCase
     /**
      * Render a template
      *
-     * @param string $template Source of the template
+     * @param string                      $template Source of the template
+     * @param ServerRequestInterface|null $request  Request of the page, if there is one
      *
      * @return string
      *
      * @throws ContainerExceptionInterface If a service is missing
      */
-    private function render(string $template): string
+    private function render(string $template, ?ServerRequestInterface $request = null): string
     {
-        $context = $this->get(RenderingContextFactory::class)->create();
+        $context = $this->get(RenderingContextFactory::class)->create([], $request);
         $context->getTemplatePaths()->setTemplateSource($template);
 
         return $this->string(new TemplateView($context)->render());
