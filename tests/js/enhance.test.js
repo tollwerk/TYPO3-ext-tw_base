@@ -69,6 +69,41 @@ describe('enhance', () => {
     });
 });
 
+describe('enhance while the browser still reads the page', () => {
+    beforeEach(async () => {
+        vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+        vi.resetModules();
+        document.body.innerHTML = '<script type="text/html" data-write=""><p class="Item">One</p></script>';
+        ({ enhance } = await import('../../Resources/Public/JavaScript/enhance.js'));
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('waits until the page is complete', async () => {
+        const enhancer = vi.fn();
+        enhance('.Item', enhancer);
+        document.body.insertAdjacentHTML('beforeend', '<p class="Item"></p>');
+        await settle();
+        expect(enhancer).not.toHaveBeenCalled();
+
+        document.body.lastElementChild.append('Two');
+        document.dispatchEvent(new Event('DOMContentLoaded'));
+        expect(enhancer.mock.calls.map(([item]) => item.textContent)).toEqual(['One', 'Two']);
+    });
+
+    it('enhances elements that appear after that', async () => {
+        document.dispatchEvent(new Event('DOMContentLoaded'));
+        const enhancer = vi.fn();
+        enhance('.Item', enhancer);
+        document.body.insertAdjacentHTML('beforeend', '<p class="Item">Three</p>');
+        await settle();
+
+        expect(enhancer).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe('enhance with an enhancer that throws', () => {
     let reported;
 

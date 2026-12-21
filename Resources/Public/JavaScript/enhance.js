@@ -2,7 +2,8 @@
  * Shared runtime of the components: enhance elements once, also those that appear later
  *
  * A component module registers an enhancer for a selector. The enhancer runs once for each matching element that is
- * in the document or that comes into it later, such as markup loaded after the page.
+ * in the document or that comes into it later, such as markup loaded after the page. None runs before the browser has
+ * read the whole page: a module may start in the middle of it, and an element would then lack a part of its content.
  *
  * Markup from the ViewHelper base:script.write is in the document before any other enhancer runs.
  *
@@ -27,11 +28,11 @@ const registrations = [];
 const done = new WeakMap();
 
 /**
- * Observer of the document, started with the first registration
+ * Whether the browser has read the whole page
  *
- * @type {MutationObserver|null}
+ * @type {boolean}
  */
-let observer = null;
+let complete = false;
 
 /**
  * Run a registration for an element unless it already ran for it
@@ -83,7 +84,16 @@ function added(mutations) {
 }
 
 /**
- * Enhance every element that matches a selector, now and when it appears later
+ * Run all registrations for the page, and from now on for what comes into it
+ */
+function start() {
+    complete = true;
+    new MutationObserver(added).observe(document.documentElement, { childList: true, subtree: true });
+    registrations.forEach((registration) => scan(registration, document.documentElement));
+}
+
+/**
+ * Enhance every element that matches a selector, once the page is complete and when it appears later
  *
  * @param {string} selector CSS selector
  * @param {function(Element): void} enhancer Function that enhances one element; it runs once per element, and an
@@ -92,12 +102,9 @@ function added(mutations) {
 export function enhance(selector, enhancer) {
     const registration = { selector, enhancer };
     registrations.push(registration);
-    if (observer === null) {
-        observer = new MutationObserver(added);
-        observer.observe(document.documentElement, { childList: true, subtree: true });
+    if (complete) {
+        scan(registration, document.documentElement);
     }
-
-    scan(registration, document.documentElement);
 }
 
 /**
@@ -117,3 +124,8 @@ function write(script) {
 }
 
 enhance('script[data-write]', write);
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+} else {
+    start();
+}
