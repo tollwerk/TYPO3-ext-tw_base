@@ -22,6 +22,7 @@ use GdImage;
 use InvalidArgumentException;
 use JsonException;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tollwerk\TwBase\Link\LinkInfoFactory;
@@ -90,6 +91,46 @@ final class ViewHelpersTest extends FunctionalTestCase
     {
         unset($GLOBALS['TYPO3_REQUEST']);
         parent::tearDown();
+    }
+
+    /**
+     * Calls to action and their markup
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function callsToAction(): iterable
+    {
+        yield 'link' => [
+            '<base:cta href="/contact" target="_blank" disabled="1" cta-style="" cta-theme="">'
+            . 'Get in <em>touch</em></base:cta>',
+            '<a href="/contact" target="_blank" class="CallToAction CallToAction--default CallToAction--theme-default">'
+            . '<span class="CallToAction__content">Get in <em>touch</em></span></a>',
+        ];
+        yield 'button' => [
+            '<base:cta cta-type="button" cta-style="outline" cta-theme="light" cta-invert="1" class="Extra"'
+            . ' type="button" data="{play: \'Play\'}" target="_blank" disabled="1">{title}</base:cta>',
+            '<button data-play="Play"'
+            . ' class="CallToAction CallToAction--outline CallToAction--inverted CallToAction--theme-light Extra"'
+            . ' type="button" disabled="disabled">'
+            . '<span class="CallToAction__content">Rock &amp; Roll</span></button>',
+        ];
+    }
+
+    /**
+     * A call to action is a link or a button with the same classes
+     *
+     * @param string $template Template
+     * @param string $expected Markup
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    #[DataProvider('callsToAction')]
+    public function testACallToActionIsALinkOrAButton(string $template, string $expected): void
+    {
+        self::assertSame($expected, $this->render($template, ['title' => 'Rock & Roll']));
     }
 
     /**
