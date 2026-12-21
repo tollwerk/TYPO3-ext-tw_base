@@ -100,6 +100,28 @@ Die Vorlage erhält die übergebenen Variablen, dazu `subject`, `languageCode`, 
 - **Verzeichnis:** Jede Extension meldet ihre Mails in `Configuration/Mails.php` an, mit Schlüssel, Vorlage, Zweck, Empfänger und Beispielen; den Aufbau beschreibt `MailDefinition`. `MailRegistry` liefert alle Mails, `Mailer::composeExample()` setzt eine mit einem ihrer Beispiele zusammen.
 - **Prüfungen:** `MailInspector::inspect()` nennt, was eine Mail unzugänglich macht: fehlende Sprache, fehlender Titel oder fehlendes Farbschema, nicht genau eine Überschrift der ersten Ebene, Tabellen, Bilder ohne Alternativtext, Links ohne sprechenden Text, Links oder Codes, die im Textteil fehlen, Tokens ohne Wert und Kontraste unter WCAG 2.2 AA, gemessen an den Farben in den Attributen `style`, in Hex oder `rgb()`; eine durchscheinende Farbe oder eine andere Schreibweise meldet die Prüfung als nicht prüfbar. So fällt auch eine Farbe einer Site auf, die zu wenig Kontrast hat. Die Tests jeder Extension prüfen damit alle Beispiele ihrer Mails: `self::assertSame([], $inspector->inspect($mail))`.
 
+## Verdichtung des HTML
+
+`PageShrinker` verdichtet das HTML einer Seite mit der Bibliothek `jkphl/html-shrink`, bevor TYPO3 die Seite in den Cache schreibt. Die Website bindet die Bibliothek selbst ein; ohne die Einstellung bleibt jede Seite, wie sie ist:
+
+```sh
+composer config repositories.html-shrink vcs git@code.tollwerk.net:joschi-kuphal/html-shrink.git
+composer require jkphl/html-shrink:dev-main
+```
+
+```typoscript
+config.tx_twbase.shrink = html
+
+# Eine Seite ausnehmen
+[page["uid"] == 233]
+  config.tx_twbase.shrink = 0
+[global]
+```
+
+- **Arten:** `html` verdichtet nach den Regeln von HTML. `sourceopt` wiederholt die Ausgabe der Extension `sourceopt` 5.2.1 für eine umgezogene Website, deren Texte gleich aussehen müssen. Ein anderer Wert ist ein Fehler.
+- **Ungecachte Teile** wie Formulare setzt TYPO3 bei jedem Aufruf in die gecachte Seite ein. Jeder solche Teil aus `USER_INT`, `COA_INT` oder einem ungecachten Extbase-Plugin wird unmittelbar vorher für sich verdichtet, auch einer in einem anderen. In `pre`, `textarea`, `script`, `style` und in Attributen bleibt er unverändert, ebenso ein Teil aus `stdWrap.postUserFuncInt`.
+- **Grenzen:** Verdichtet werden allein Seiten, die mit `<!DOCTYPE html>` beginnen. Auf einer Seite mit ungecachten Teilen setzt TYPO3 Titel, Metadaten, CSS und JavaScript erst nach dem Cache ein; diese Zeilen im Kopf und am Ende der Seite bleiben unverdichtet.
+
 ## Entwicklung
 
 ```sh

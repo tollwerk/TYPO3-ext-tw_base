@@ -13,13 +13,22 @@
         "typo3/cms-frontend": "^14.3"
     },
     "require-dev": {
+        "jkphl/html-shrink": "dev-main",
         "phpunit/phpunit": "^13",
         "saschaegerer/phpstan-typo3": "*",
         "ssch/typo3-rector": "^3.18",
         "tollwerk/guidelines": "dev-main",
         "typo3/testing-framework": "^9.7"
     },
+    "suggest": {
+        "jkphl/html-shrink": "Shrinks the HTML of pages, see config.tx_twbase.shrink"
+    },
     "repositories": [
+        {
+            "name": "html-shrink",
+            "type": "vcs",
+            "url": "git@code.tollwerk.net:joschi-kuphal/html-shrink.git"
+        },
         {
             "name": "tollwerk-guidelines",
             "type": "vcs",
