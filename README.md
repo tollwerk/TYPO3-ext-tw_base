@@ -192,6 +192,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'] = [
     'url' => 'http://lean-media:8080', // leer: keine Anbindung
     'widths' => [320, 640, 960, 1280, 1920], // Breiten jeder neuen Datei, die Vorgabe
     'preview' => true, // Vorschaugrafik für Fotos und deckende Grafiken, die Vorgabe
+    'target' => 70, // Qualität der Fotos nach SSIMULACRA 2; ohne Angabe die eines JPEG der Stufe 85
 ];
 ```
 
@@ -208,6 +209,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'] = [
   ```
 
 - **Vorschaugrafik:** Liegt für den Ausschnitt des Bildes eine Vorschaugrafik vor, steht sie als SVG im HTML unter dem Bild, bis das Bild sie verdeckt; für Hilfstechnik ist sie verborgen. `base:picture` baut sie dafür aus ihren Formen und deren Werten neu auf, ohne Kennung, Filter, Verweis, Skript und Stil, und meldet das Stylesheet `Picture.css` beim AssetCollector an, das sie weichzeichnet. Die Hülle `span.Picture` liegt mit der Grundlinie des Bildes in der Zeile, wie das `picture` allein. Mit `config.tx_twbase.resources = 0` bleibt das Stylesheet weg, wie die der Komponenten. Allein das Bild fordert eine Vorschau an; unter dem Ausschnitt eines Breakpoints liegt die Vorschau des Ausschnitts des Bildes.
+- **Qualität:** Ohne `target` rechnet lean-media jedes Foto auf die wahrgenommene Qualität eines JPEG der Stufe 85, rund 84 Punkte nach SSIMULACRA 2. Ein eigenes Ziel gilt allein für Fotos; Grafiken behalten ihre 90 Punkte, das verlangt lean-media ab `22905f3`. Eine Änderung des Ziels ändert das Rezept, und jede Seite fordert ihre Bilder neu an; `twbase:media:submit` stellt danach alle Dateien neu ein.
 - **Version von lean-media:** Die Quittung braucht `DELETE /media/{sha256}/results/{recipe}`; ein älterer Dienst löscht seine Ergebnisse nicht, und jede Quittung steht als Warnung im Log.
 
 ## Entwicklung

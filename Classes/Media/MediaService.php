@@ -225,7 +225,13 @@ final readonly class MediaService
      */
     public function defaultRequest(): MediaRequest
     {
-        return new MediaRequest(MediaRequest::WHOLE, null, $this->configuration->widths, $this->configuration->preview);
+        return new MediaRequest(
+            MediaRequest::WHOLE,
+            null,
+            $this->configuration->widths,
+            $this->configuration->preview,
+            $this->configuration->target,
+        );
     }
 
     /**
@@ -242,7 +248,13 @@ final readonly class MediaService
      */
     public function request(string $name, ?array $area, array $widths, bool $preview = true): MediaRequest
     {
-        return new MediaRequest($name, $area, $widths, $preview && $this->configuration->preview);
+        return new MediaRequest(
+            $name,
+            $area,
+            $widths,
+            $preview && $this->configuration->preview,
+            $this->configuration->target,
+        );
     }
 
     /**

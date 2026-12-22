@@ -70,6 +70,13 @@ final readonly class MediaConfiguration
     public bool $preview;
 
     /**
+     * Quality target of photos as a score of SSIMULACRA 2, or NULL for the default of lean-media
+     *
+     * @var float|null
+     */
+    public ?float $target;
+
+    /**
      * Constructor
      */
     public function __construct()
@@ -85,6 +92,8 @@ final readonly class MediaConfiguration
         $widths = array_map(static fn(mixed $width): int => \is_numeric($width) ? (int) $width : 0, (array) $widths);
         $this->widths = array_values(array_filter($widths, static fn(int $width): bool => $width > 0));
         $this->preview = (bool) ($settings['preview'] ?? true);
+        $target = $settings['target'] ?? null;
+        $this->target = \is_numeric($target) && ($target > 0) && ($target <= 100) ? (float) $target : null;
     }
 
     /**

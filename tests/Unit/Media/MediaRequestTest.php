@@ -53,6 +53,11 @@ final class MediaRequestTest extends UnitTestCase
             '{"crops":[{"name":"default","x":0.0,"y":0.0,"width":1.0,"height":1.0}],"widths":[320,960],"preview":true}',
             $request->json(),
         );
+
+        // A target of its own is part of the recipe and of its hash
+        $target = new MediaRequest(MediaRequest::WHOLE, null, [320, 960], true, 70.0);
+        self::assertSame(70.0, $target->recipe()['target'] ?? null);
+        self::assertNotSame($target->hash(), $request->hash());
     }
 
     /**

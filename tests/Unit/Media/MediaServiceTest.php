@@ -28,6 +28,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
+use UnexpectedValueException;
 
 /**
  * Files of storages that are not public stay away from lean-media
@@ -96,6 +97,36 @@ final class MediaServiceTest extends UnitTestCase
 
         self::assertTrue($media->accepts($this->file(true)));
         self::assertFalse($media->accepts($this->file(false)));
+    }
+
+    /**
+     * The quality target of the settings reaches every request; a value outside of 0 to 100 counts as none
+     *
+     * @return void
+     *
+     * @throws UnexpectedValueException Never, the widths are positive
+     */
+    #[Test]
+    public function requestsCarryTheTargetOfTheSettings(): void
+    {
+        $service = static function (mixed $target): MediaService {
+            $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+            $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive(
+                \is_array($configuration) ? $configuration : [],
+                ['EXTCONF' => ['tw_base' => ['leanMedia' => ['target' => $target]]]],
+            );
+
+            return new MediaService(
+                new MediaConfiguration(),
+                new MediaRepository(self::createStub(ConnectionPool::class)),
+                self::createStub(MessageBusInterface::class),
+                self::createStub(CacheManager::class),
+            );
+        };
+
+        self::assertNull($service(null)->request('default', null, [320])->target);
+        self::assertSame(70.0, $service(70)->request('default', null, [320])->target);
+        self::assertNull($service(101)->request('default', null, [320])->target);
     }
 
     /**

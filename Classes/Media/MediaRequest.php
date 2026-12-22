@@ -66,11 +66,17 @@ final readonly class MediaRequest
      * @param Area|null     $area    Area relative to the image, or NULL for the whole image
      * @param list<integer> $widths  Widths
      * @param boolean       $preview Whether to draw a preview
+     * @param float|null    $target  Quality target of photos, or NULL for the default of lean-media
      *
      * @throws UnexpectedValueException If a width is not positive
      */
-    public function __construct(string $name, ?array $area, array $widths, public bool $preview)
-    {
+    public function __construct(
+        string $name,
+        ?array $area,
+        array $widths,
+        public bool $preview,
+        public ?float $target = null,
+    ) {
         foreach ($widths as $width) {
             if ($width < 1) {
                 throw new UnexpectedValueException('A width must be positive', 1797000004);
@@ -101,11 +107,15 @@ final readonly class MediaRequest
     /**
      * The recipe of lean-media
      *
-     * @return array{crops: list<Crop>, widths: list<integer>, preview: boolean}
+     * Without a target of its own, the recipe and its hash stay those of the default of lean-media.
+     *
+     * @return array{crops: list<Crop>, widths: list<integer>, preview: boolean, target?: float}
      */
     public function recipe(): array
     {
-        return ['crops' => [$this->crop], 'widths' => $this->widths, 'preview' => $this->preview];
+        $recipe = ['crops' => [$this->crop], 'widths' => $this->widths, 'preview' => $this->preview];
+
+        return ($this->target === null) ? $recipe : [...$recipe, 'target' => $this->target];
     }
 
     /**
