@@ -20,6 +20,7 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 - Abhängigkeiten: `tijsverkoyen/css-to-inline-styles` schreibt die Styles der Mails in die Attribute `style`, weil viele Programme für Mails Stylesheets im Kopf übergehen; `typo3/cms-filemetadata` bringt die Felder `creator` und `source` der Urheberangabe; `jkphl/html-shrink` verdichtet HTML und kommt nur in Websites hinzu, die die Verdichtung einschalten; `jsdom` gibt den Tests des JavaScript ein DOM ohne Browser.
 - `docs/datenschutz.md` nennt die personenbezogenen Daten, die die Extension verarbeitet.
 - Die Anbindung an den Dienst lean-media: `base:picture` zeigt dessen Dateien, sobald sie vorliegen, und sonst die Bildverarbeitung von TYPO3; neue und ersetzte Dateien und die Anfragen der Seiten laufen über die Tabelle `tx_twbase_media` und die Warteschlange `doctrine`. Gelöschte und ersetzte Dateien nehmen ihre erzeugten Dateien mit, und lean-media löscht jedes abgeholte Ergebnis. Dazu die Befehle `twbase:media:submit` und `twbase:media:status` und der Schalter „Nicht optimieren“ an der Datei. Das README beschreibt Einstellungen und Betrieb.
+- `base:picture` mit `breakpoints` für andere Ausschnitte, Breiten und `sizes` je Media Query und mit der Vorschaugrafik von lean-media als bereinigtes SVG unter dem Bild, weichgezeichnet vom Stylesheet `Picture.css`.
 - `Tollwerk\TwBase\Exception\RuntimeException` für Fehler, die erst zur Laufzeit auftreten, etwa einen Dienst, der nicht antwortet.
 
 ### Geändert

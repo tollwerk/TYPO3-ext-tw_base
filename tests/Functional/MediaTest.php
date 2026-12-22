@@ -37,6 +37,7 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
@@ -162,6 +163,7 @@ final class MediaTest extends FunctionalTestCase
                 static fn(int $bytes): Response => new Response(200, [], str_repeat('x', $bytes)),
                 [900, 300, 200, 2000, 500, 600, 3000],
             ),
+            new Response(200, [], self::preview()),
             new Response(204),
         ]);
         $handler = $this->get(ProcessMediumHandler::class);
@@ -173,8 +175,8 @@ final class MediaTest extends FunctionalTestCase
         $handler(new ProcessMedium($uid));
         self::assertSame('done', $this->field('state', 0), $this->field('error', 0));
         self::assertSame('http://lean-media.test/jobs', (string) ($this->sent[0] ?? null)?->getUri());
-        self::assertCount(12, $this->sent);
-        self::assertSame('DELETE', $this->sent[11]->getMethod());
+        self::assertCount(13, $this->sent);
+        self::assertSame('DELETE', $this->sent[12]->getMethod());
         $folder = Environment::getPublicPath() . '/media/' . substr($sha256, 0, 2) . '/' . $sha256 . '/' . self::RECIPE;
         self::assertFileExists($folder . '/default-640.avif');
 
@@ -195,6 +197,14 @@ final class MediaTest extends FunctionalTestCase
         self::assertSame('640', $img?->getAttribute('width'));
         self::assertSame('480', $img->getAttribute('height'));
         self::assertSame('50vw', $img->getAttribute('sizes'));
+        // The preview follows the picture, with its shapes and without an identifier
+        $preview = $page->querySelector('span.Picture > svg.Picture__preview');
+        self::assertSame('true', $preview?->getAttribute('aria-hidden'));
+        $shapes = $page->querySelectorAll('.Picture__preview ellipse, .Picture__preview circle');
+        self::assertSame(20, $shapes->length);
+        self::assertNull($page->querySelector('[id]'));
+        self::assertSame('PICTURE', $preview->previousElementSibling?->tagName);
+        self::assertArrayHasKey('tw-base:picture', $this->get(AssetCollector::class)->getStyleSheets());
 
         unlink($folder . '/default-320.webp');
         $page = $this->picture($template, $file);
@@ -239,6 +249,47 @@ final class MediaTest extends FunctionalTestCase
         $handler(new ProcessMedium($second));
         self::assertSame('done', $this->field('state', 1));
         self::assertCount(1, $this->sent);
+    }
+
+    /**
+     * A breakpoint gets sources for its media query, the last without a type, each with the size of its files, and
+     * asks lean-media for its widths of its own
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function breakpointsGetSourcesOfTheirOwn(): void
+    {
+        $file = $this->add('photo.png');
+        $page = $this->picture(
+            '<base:picture image="{image}" srcset="200w, 400w" sizes="50vw" alt=""'
+            . ' breakpoints="{0: {media: \'(max-width: 40em)\', srcset: \'100w\', sizes: \'100vw\'}}" />',
+            $file,
+        );
+
+        $narrow = $page->querySelectorAll('picture source[media="(max-width: 40em)"]');
+        self::assertGreaterThan(0, $narrow->length);
+        $last = $narrow->item($narrow->length - 1);
+        self::assertFalse($last?->hasAttribute('type'));
+        self::assertStringContainsString('100w', (string) $last->getAttribute('srcset'));
+        self::assertSame('100vw', $last->getAttribute('sizes'));
+        // The size of the largest fallback of the breakpoint, in the aspect ratio of its crop; the image has its own
+        self::assertNull($page->querySelector('picture source:not([media])[width]'));
+        foreach ($narrow as $source) {
+            $width = (int) $source->getAttribute('width');
+            self::assertGreaterThan(0, $width);
+            self::assertSame($width * 600, (int) $source->getAttribute('height') * 800);
+        }
+
+        self::assertSame('50vw', $page->querySelector('picture img')?->getAttribute('sizes'));
+        $specs = array_column($this->rows(), 'spec');
+        self::assertCount(3, $specs);
+        // Only the image asks for a preview
+        $specs = implode(' ', array_map(static fn(mixed $spec): string => \is_string($spec) ? $spec : '', $specs));
+        self::assertStringContainsString('"widths":[100],"preview":false', $specs);
+        self::assertStringContainsString('"widths":[200,400],"preview":true', $specs);
     }
 
     /**
@@ -436,7 +487,17 @@ final class MediaTest extends FunctionalTestCase
                 'fallback' => $encoding('default-800.png', 'png', 3000),
                 'variants' => [],
             ],
-        ]]]];
+        ], 'preview' => ['file' => 'preview.svg', 'bytes' => \strlen(self::preview()), 'shapes' => 20]]]];
+    }
+
+    /**
+     * A preview of lean-media
+     *
+     * @return string
+     */
+    private static function preview(): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../Unit/Media/Fixtures/preview.svg');
     }
 
     /**

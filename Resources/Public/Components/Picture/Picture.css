@@ -1,0 +1,28 @@
+/*
+ * A picture with the preview of lean-media behind it, until the image covers it. The picture stays inline like an
+ * image and gives the box its baseline, so the box sits where the picture alone would. The preview follows it in the
+ * markup, shares its cell beneath it, takes no space of its own and fills the box of the image. The blur comes from
+ * here, so the preview carries no filter with an identifier.
+ */
+.Picture {
+    display: inline-grid;
+    isolation: isolate;
+    max-inline-size: 100%;
+    overflow: clip;
+}
+
+.Picture > * {
+    grid-area: 1 / 1;
+}
+
+.Picture__preview {
+    z-index: -1;
+    inline-size: 0;
+    block-size: 0;
+    min-inline-size: 100%;
+    min-block-size: 100%;
+    filter: blur(1rem);
+
+    /* Enlarged, so that the blur does not fade at the edges */
+    transform: scale(1.1);
+}

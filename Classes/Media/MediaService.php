@@ -231,17 +231,18 @@ final readonly class MediaService
     /**
      * Request of an area of an image in widths
      *
-     * @param string        $name   Name of the crop variant
-     * @param Area|null     $area   Area relative to the image, or NULL for the whole image
-     * @param list<integer> $widths Widths
+     * @param string        $name    Name of the crop variant
+     * @param Area|null     $area    Area relative to the image, or NULL for the whole image
+     * @param list<integer> $widths  Widths
+     * @param boolean       $preview Whether the picture shows a preview, if the configuration allows it
      *
      * @return MediaRequest
      *
      * @throws UnexpectedValueException If a width is not positive
      */
-    public function request(string $name, ?array $area, array $widths): MediaRequest
+    public function request(string $name, ?array $area, array $widths, bool $preview = true): MediaRequest
     {
-        return new MediaRequest($name, $area, $widths, $this->configuration->preview);
+        return new MediaRequest($name, $area, $widths, $preview && $this->configuration->preview);
     }
 
     /**

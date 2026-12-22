@@ -19,6 +19,9 @@ services:
       - '../Classes/Media/MediaRequest.php'
       - '../Classes/Media/MediaResult.php'
       - '../Classes/Media/Message/'
+      - '../Classes/Media/Preview.php'
+      - '../Classes/Picture/Breakpoint.php'
+      - '../Classes/Picture/PictureSources.php'
 
   # lean-media over HTTP; tests replace it with a double
   Tollwerk\TwBase\Media\LeanMedia:
