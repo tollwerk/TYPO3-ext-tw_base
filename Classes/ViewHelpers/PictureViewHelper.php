@@ -169,8 +169,9 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         }
 
         $this->tag->addAttribute('src', $sources->src);
-        $this->tag->addAttribute('srcset', $sources->srcset);
-        $this->tag->addAttribute('sizes', $breakpoint->sizes);
+        // An image without widths, such as a GIF that TYPO3 leaves as it is, needs neither candidates nor sizes
+        $this->tag->addAttribute('srcset', ($sources->srcset === '') ? null : $sources->srcset);
+        $this->tag->addAttribute('sizes', ($sources->srcset === '') ? null : $breakpoint->sizes);
         $this->tag->addAttribute('width', (string) $sources->width);
         $this->tag->addAttribute('height', (string) $sources->height);
         $markup .= $this->sourceTags($breakpoint, $sources);
@@ -215,8 +216,9 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     {
         $candidates = $sources->sources;
         if ($breakpoint->media !== null) {
-            // Without a type every browser takes it, which keeps the image of the picture from other media queries
-            $candidates[''] = $sources->srcset;
+            // Without a type every browser takes it, which keeps the image of the picture from other media queries;
+            // an image without widths offers its address
+            $candidates[''] = ($sources->srcset === '') ? $sources->src : $sources->srcset;
         }
 
         $markup = '';
@@ -225,7 +227,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
             $tag->addAttribute('media', $breakpoint->media);
             $tag->addAttribute('type', ($type === '') ? null : $type);
             $tag->addAttribute('srcset', $srcset);
-            $tag->addAttribute('sizes', $breakpoint->sizes);
+            $tag->addAttribute('sizes', ($sources->srcset === '') ? null : $breakpoint->sizes);
             if ($breakpoint->media !== null) {
                 // The size of the crop, for the space the browser keeps free; the image carries its own
                 $tag->addAttribute('width', (string) $sources->width);

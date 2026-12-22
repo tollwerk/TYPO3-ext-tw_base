@@ -21,6 +21,7 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 - `docs/datenschutz.md` nennt die personenbezogenen Daten, die die Extension verarbeitet.
 - Die Anbindung an den Dienst lean-media: `base:picture` zeigt dessen Dateien, sobald sie vorliegen, und sonst die Bildverarbeitung von TYPO3; neue und ersetzte Dateien und die Anfragen der Seiten laufen über die Tabelle `tx_twbase_media` und die Warteschlange `doctrine`. Gelöschte und ersetzte Dateien nehmen ihre erzeugten Dateien mit, und lean-media löscht jedes abgeholte Ergebnis. Dazu die Befehle `twbase:media:submit` und `twbase:media:status` und der Schalter „Nicht optimieren“ an der Datei. Das README beschreibt Einstellungen und Betrieb.
 - `base:picture` mit `breakpoints` für andere Ausschnitte, Breiten und `sizes` je Media Query und mit der Vorschaugrafik von lean-media als bereinigtes SVG unter dem Bild, weichgezeichnet vom Stylesheet `Picture.css`.
+- `base:picture` lässt ein GIF ohne Zuschnitt auf dem Weg über TYPO3 unverändert, wie `tw_base` 4.x, da TYPO3 von einer Animation allein das erste Bild behält.
 - `twc:file.attribution` nimmt einen Titel der Datei vor „Quelle:“. Lizenzen von Creative Commons verweisen auf den Rechtstext in der Sprache der Seite (`legalcode.de`), CC0 auf die Erläuterung (`deed.de`); CC0 heißt „Kein Urheberrechtsschutz (CC0)“, wie in 4.x.
 - `Tollwerk\TwBase\Exception\RuntimeException` für Fehler, die erst zur Laufzeit auftreten, etwa einen Dienst, der nicht antwortet.
 

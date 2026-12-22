@@ -70,6 +70,11 @@ final readonly class ProcessedPicture
     public function sources(FileInterface $image, Breakpoint $breakpoint, string $formats): ?PictureSources
     {
         $area = $breakpoint->area($image);
+        if ($area->isEmpty() && (strtolower($image->getExtension()) === 'gif')) {
+            // TYPO3 keeps the first frame of an animation alone: a GIF without crop stays as it is, as in tw_base 4.x
+            return $this->original($image);
+        }
+
         $crop = $area->isEmpty() ? null : $area->makeAbsoluteBasedOnFile($image);
         // Even if TYPO3 scales images up, no candidate is wider than the image or its area
         $maxWidth = (int) round($crop?->getWidth() ?? (float) self::text($image->getProperty('width')));
@@ -106,6 +111,26 @@ final readonly class ProcessedPicture
             $srcset->generateSrcset(),
             (int) self::text($fallback->getProperty('width')),
             (int) self::text($fallback->getProperty('height')),
+        );
+    }
+
+    /**
+     * The image itself, without further formats and widths
+     *
+     * @param FileInterface $image Image
+     *
+     * @return PictureSources|null Image, or NULL if it has no public address
+     */
+    private function original(FileInterface $image): ?PictureSources
+    {
+        $src = $this->imageService->getImageUri($image);
+
+        return ($src === '') ? null : new PictureSources(
+            [],
+            $src,
+            '',
+            (int) self::text($image->getProperty('width')),
+            (int) self::text($image->getProperty('height')),
         );
     }
 

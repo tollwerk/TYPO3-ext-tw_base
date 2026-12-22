@@ -547,6 +547,29 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * TYPO3 keeps the first frame of an animation alone, so a GIF without crop stays as it is
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testPictureLeavesAGifAsItIs(): void
+    {
+        $image = $this->file('moving.gif');
+        $page = $this->document('<base:picture image="{image}" srcset="200w, 400w" alt="" />', ['image' => $image]);
+
+        self::assertCount(0, $page->querySelectorAll('picture source'));
+        $img = $page->querySelector('picture img');
+        self::assertInstanceOf(Element::class, $img);
+        self::assertStringEndsWith('fileadmin/moving.gif', (string) $img->getAttribute('src'));
+        self::assertFalse($img->hasAttribute('srcset'));
+        self::assertFalse($img->hasAttribute('sizes'));
+        self::assertSame('800', $img->getAttribute('width'));
+        self::assertSame('600', $img->getAttribute('height'));
+    }
+
+    /**
      * A format that TYPO3 cannot write gets no source, instead of one with the original or another format
      *
      * @return void
