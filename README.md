@@ -165,7 +165,7 @@ config.tx_twbase.shrink = html
 
 ## Bilder und Medien mit lean-media
 
-`base:picture` gibt ein Bild als `picture` mit Quellen in mehreren Breiten aus. Ist der Dienst [lean-media](https://code.tollwerk.net/joschi-kuphal/lean-media) angebunden, kommen die Dateien von dort: für jede Breite die optimierte Fassung des Originals und jedes Format, das kleiner ist, gestaffelt nach Größe; eine Vektorgrafik kommt optimiert von SVGO. Ohne Anbindung oder solange ein Ergebnis fehlt, verarbeitet TYPO3 das Bild wie bisher. Ein GIF ohne Zuschnitt bleibt dabei unverändert, da TYPO3 von einer Animation allein das erste Bild behält.
+`base:picture` gibt ein Bild als `picture` mit Quellen in mehreren Breiten aus. Ist der Dienst [lean-media](https://code.tollwerk.net/joschi-kuphal/lean-media) angebunden, kommen die Dateien von dort: für jede Breite die optimierte Fassung des Originals und jedes Format, das kleiner ist, gestaffelt nach Größe; eine Vektorgrafik kommt optimiert von SVGO. Ohne Anbindung oder solange ein Ergebnis fehlt, verarbeitet TYPO3 das Bild wie bisher. Ein GIF ohne Zuschnitt bleibt dabei unverändert, da TYPO3 von einer Animation allein das erste Bild behält. Eine Vektorgrafik trägt Breite und Höhe aus ihren Metadaten, damit ihr Platz beim Laden frei bleibt.
 
 ```php
 // config/system/additional.php oder ext_localconf.php der Website

@@ -141,10 +141,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         }
 
         if ($image->getExtension() === 'svg') {
-            $vector = ($file instanceof File) ? $this->optimized->vector($file) : null;
-            $this->tag->addAttribute('src', $vector ?? $this->imageService->getImageUri($image));
-
-            return '<picture>' . $this->tag->render() . '</picture>';
+            return $this->vector($file, $image);
         }
 
         $markup = '';
@@ -185,6 +182,27 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         }
 
         return '<span class="Picture">' . $picture . $sources->preview . '</span>';
+    }
+
+    /**
+     * Picture of a vector graphic, optimized by SVGO if the result of lean-media is there
+     *
+     * @param FileInterface $file  File of the graphic
+     * @param FileInterface $image Graphic, possibly a reference
+     *
+     * @return string Picture
+     */
+    private function vector(FileInterface $file, FileInterface $image): string
+    {
+        $vector = ($file instanceof File) ? $this->optimized->vector($file) : null;
+        $this->tag->addAttribute('src', $vector ?? $this->imageService->getImageUri($image));
+        // As for a raster image, width and height keep the place of the graphic free while it loads
+        foreach (['width', 'height'] as $dimension) {
+            $size = $image->getProperty($dimension);
+            $this->tag->addAttribute($dimension, (\is_int($size) && $size > 0) ? (string) $size : null);
+        }
+
+        return '<picture>' . $this->tag->render() . '</picture>';
     }
 
     /**

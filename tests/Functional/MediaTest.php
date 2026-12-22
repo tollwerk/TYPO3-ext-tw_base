@@ -293,7 +293,7 @@ final class MediaTest extends FunctionalTestCase
     }
 
     /**
-     * A vector graphic shows the graphic optimized by lean-media
+     * A vector graphic shows the graphic optimized by lean-media, in the size of its metadata
      *
      * @return void
      *
@@ -314,8 +314,9 @@ final class MediaTest extends FunctionalTestCase
         $this->get(ProcessMediumHandler::class)(new ProcessMedium((int) $this->field('uid', 0)));
 
         $page = $this->picture('<base:picture image="{image}" alt="" />', $file);
-        $src = (string) $page->querySelector('img')?->getAttribute('src');
-        self::assertStringEndsWith('/' . self::RECIPE . '/optimized.svg', $src);
+        $img = $page->querySelector('img');
+        self::assertStringEndsWith('/' . self::RECIPE . '/optimized.svg', (string) $img?->getAttribute('src'));
+        self::assertSame(['10', '10'], [$img?->getAttribute('width'), $img?->getAttribute('height')]);
     }
 
     /**
