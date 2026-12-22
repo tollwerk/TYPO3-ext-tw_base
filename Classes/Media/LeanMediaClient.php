@@ -120,7 +120,14 @@ final readonly class LeanMediaClient implements LeanMedia
         $results = \is_array($document) ? ($document['results'] ?? null) : null;
         foreach (\is_array($results) ? $results : [] as $result) {
             if (\is_array($result) && (($result['recipe'] ?? null) === $recipe)) {
-                return array_filter($result, \is_string(...), ARRAY_FILTER_USE_KEY);
+                $analysis = \is_array($document) ? ($document['analysis'] ?? null) : null;
+                $size = \is_array($analysis) ? array_intersect_key($analysis, ['width' => 0, 'height' => 0]) : [];
+
+                // The size of the medium goes with the result, as for the still image of a video
+                return [
+                    ...array_filter($result, \is_string(...), ARRAY_FILTER_USE_KEY),
+                    ...(($size === []) ? [] : ['size' => $size]),
+                ];
             }
         }
 

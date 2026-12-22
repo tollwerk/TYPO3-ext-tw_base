@@ -282,6 +282,22 @@ final readonly class MediaResult
     }
 
     /**
+     * Width and height of the medium, as lean-media measured them
+     *
+     * @return array{width: integer, height: integer}|null Size, or NULL if lean-media measured none
+     */
+    public function size(): ?array
+    {
+        $size = $this->data['size'] ?? null;
+        $width = \is_array($size) ? ($size['width'] ?? null) : null;
+        $height = \is_array($size) ? ($size['height'] ?? null) : null;
+
+        return (\is_int($width) && \is_int($height) && ($width > 0) && ($height > 0))
+            ? ['width' => $width, 'height' => $height]
+            : null;
+    }
+
+    /**
      * Name of the file with the index in front, if lean-media wrote one
      *
      * @return string|null Name, or NULL if the index was in front already

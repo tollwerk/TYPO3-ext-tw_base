@@ -20,6 +20,7 @@ use Tollwerk\TwBase\Exception\ViewHelperException;
 use TYPO3\CMS\Core\Html\Srcset\SrcsetAttribute;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
+use TYPO3\CMS\Core\Imaging\ImageManipulation\Ratio;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -45,12 +46,14 @@ final readonly class Breakpoint
      * @param string      $cropVariant Crop variant
      * @param string      $srcset      Width descriptors, such as "320w, 640w"
      * @param string      $sizes       Sizes the image is shown at
+     * @param float|null  $ratio       Ratio of width to height the area narrows to, or NULL for that of the crop
      */
     public function __construct(
         public ?string $media,
         public string $cropVariant,
         public string $srcset,
         public string $sizes,
+        public ?float $ratio = null,
     ) {}
 
     /**
@@ -76,6 +79,8 @@ final readonly class Breakpoint
     /**
      * Area of the crop variant relative to the image, empty for the whole image
      *
+     * With a ratio, the area keeps its middle and loses width or height, unless that is less than a pixel.
+     *
      * @param FileInterface $image Image, possibly a reference with crop variants
      *
      * @return Area
@@ -83,7 +88,21 @@ final readonly class Breakpoint
     public function area(FileInterface $image): Area
     {
         $crop = $image->hasProperty('crop') ? $image->getProperty('crop') : '';
+        $area = CropVariantCollection::create(\is_string($crop) ? $crop : '')->getCropArea($this->cropVariant);
+        $width = $image->getProperty('width');
+        $height = $image->getProperty('height');
+        if (($this->ratio === null) || ($this->ratio <= 0) || !\is_numeric($width) || !\is_numeric($height)
+            || ($width <= 0) || ($height <= 0)) {
+            return $area;
+        }
 
-        return CropVariantCollection::create(\is_string($crop) ? $crop : '')->getCropArea($this->cropVariant);
+        // Relative to the image, the ratio of the area is that in pixels times the ratio of the image's height to width
+        $narrowed = $area->applyRatioRestriction(new Ratio('area', 'area', $this->ratio * $height / $width));
+        $lost = max(
+            ($area->getWidth() - $narrowed->getWidth()) * $width,
+            ($area->getHeight() - $narrowed->getHeight()) * $height,
+        );
+
+        return ($lost < 1) ? $area : $narrowed;
     }
 }

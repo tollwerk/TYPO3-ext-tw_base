@@ -112,21 +112,22 @@ final readonly class OptimizedPicture
      */
     public function vector(File $file): ?string
     {
-        try {
-            $request = $this->media->defaultRequest();
-        } catch (UnexpectedValueException $exception) {
-            $this->logger->error('lean-media: no result for {file}: {error}', [
-                'file' => $file->getIdentifier(),
-                'error' => $exception->getMessage(),
-            ]);
-
-            return null;
-        }
-
-        $result = $this->result($file, $request);
+        $result = $this->defaultResult($file);
         $vector = $result?->vector();
 
         return ($vector === null) ? null : $result?->url($vector);
+    }
+
+    /**
+     * Width and height of a medium, such as a video, as lean-media measured them
+     *
+     * @param File $file File of the medium
+     *
+     * @return array{width: integer, height: integer}|null Size, or NULL if there is no result yet
+     */
+    public function size(File $file): ?array
+    {
+        return $this->defaultResult($file)?->size();
     }
 
     /**
@@ -163,6 +164,29 @@ final readonly class OptimizedPicture
             // A descriptor of 0w: TYPO3 handles it
             return null;
         }
+    }
+
+    /**
+     * The result of lean-media for a file and the default request, queued if it is missing
+     *
+     * @param File $file File
+     *
+     * @return MediaResult|null Result, or NULL if there is none yet
+     */
+    private function defaultResult(File $file): ?MediaResult
+    {
+        try {
+            $request = $this->media->defaultRequest();
+        } catch (UnexpectedValueException $exception) {
+            $this->logger->error('lean-media: no result for {file}: {error}', [
+                'file' => $file->getIdentifier(),
+                'error' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        return $this->result($file, $request);
     }
 
     /**

@@ -327,6 +327,43 @@ final class MediaTest extends FunctionalTestCase
     }
 
     /**
+     * The size lean-media measured for a video goes with its result, and the still image takes it, cut around its
+     * middle; before the measurement the video has no size
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function stillImagesTakeTheSizeOfTheVideo(): void
+    {
+        $video = $this->add('clip.mp4', (string) file_get_contents(__DIR__ . '/Fixtures/Media/clip.mp4'));
+        $source = '<div id="size">{size.width}x{size.height}</div>'
+            . '<div id="still">{base:picture.uri(image: image, width: size.width, height: size.height)}</div>';
+        $size = '<f:variable name="size" value="{base:file.size(file: video)}" />';
+        $before = $this->picture($size . '<div id="size">{size.width}</div>', $video, ['video' => $video]);
+        self::assertSame('', trim((string) $before->querySelector('#size')?->textContent));
+
+        $sha256 = (string) hash_file('sha256', $this->path($video));
+        $this->answer([
+            new Response(202, [], self::job('done', $sha256)),
+            new Response(200, [], json_encode([
+                'sha256' => $sha256,
+                'analysis' => ['kind' => 'video', 'format' => 'mp4', 'width' => 400, 'height' => 200],
+                'results' => [['recipe' => self::RECIPE, 'errors' => []]],
+            ], JSON_THROW_ON_ERROR)),
+            new Response(204),
+        ]);
+        $this->get(ProcessMediumHandler::class)(new ProcessMedium((int) $this->field('uid', 0)));
+
+        $page = $this->picture($size . $source, $this->add('still.png'), ['video' => $video]);
+        self::assertSame('400x200', trim((string) $page->querySelector('#size')?->textContent));
+        $still = trim((string) $page->querySelector('#still')?->textContent);
+        $still = getimagesize(Environment::getPublicPath() . '/' . ltrim($still, '/'));
+        self::assertSame([400, 200], [$still[0] ?? null, $still[1] ?? null]);
+    }
+
+    /**
      * A job lean-media gives up fails the row, and so does a row that does not finish in time
      *
      * @return void
@@ -680,20 +717,21 @@ final class MediaTest extends FunctionalTestCase
     /**
      * Render a picture into a document
      *
-     * @param string $source Template source
-     * @param File   $image  Image
+     * @param string               $source    Template source
+     * @param File                 $image     Image
+     * @param array<string, mixed> $variables Further variables
      *
      * @return HTMLDocument
      *
      * @throws Throwable If the instance of TYPO3 fails
      */
-    private function picture(string $source, File $image): HTMLDocument
+    private function picture(string $source, File $image, array $variables = []): HTMLDocument
     {
         $request = $this->request()->withAttribute('routing', new PageArguments(1, '0', []));
         $context = $this->get(RenderingContextFactory::class)->create([], $request);
         $context->getTemplatePaths()->setTemplateSource($source);
         $view = new TemplateView($context);
-        $view->assign('image', $image);
+        $view->assignMultiple(['image' => $image, ...$variables]);
         $output = $view->render();
         self::assertIsString($output);
 

@@ -50,7 +50,15 @@
         <f:else><p>{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:media.{type}.fallback', arguments: {0: '{download -> f:format.htmlspecialchars()}'}) -> f:format.raw()}</p></f:else>
     </f:if>
 </f:variable>
+<f:if condition="{poster}">
+    <f:comment>The still image takes the size of the video once lean-media has measured it, the original until then</f:comment>
+    <f:variable name="size" value="{base:file.size(file: sources.0)}" />
+    <f:if condition="{size}">
+        <f:then><f:variable name="posterUri" value="{base:picture.uri(image: poster, width: size.width, height: size.height)}" /></f:then>
+        <f:else><f:variable name="posterUri" value="{base:file.uri(file: poster, absolute: 0)}" /></f:else>
+    </f:if>
+</f:if>
 <f:comment>The elements are markup of the values above, each escaped</f:comment>
-<{type} controls preload="metadata"{f:if(condition: poster, then: ' poster="{base:file.uri(file: poster, absolute: 0) -> f:format.htmlspecialchars()}"')}{f:if(condition: class, then: ' class="{class -> f:format.htmlspecialchars()}"')}>
+<{type} controls preload="metadata"{f:if(condition: posterUri, then: ' poster="{posterUri -> f:format.htmlspecialchars()}"')}{f:if(condition: class, then: ' class="{class -> f:format.htmlspecialchars()}"')}>
     {elements -> f:format.raw()}
 </{type}>

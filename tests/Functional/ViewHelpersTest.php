@@ -571,6 +571,7 @@ final class ViewHelpersTest extends FunctionalTestCase
         );
 
         $element = $page->querySelector('video[preload="metadata"]');
+        // Until lean-media has measured the video, the still image is the original
         self::assertSame('/fileadmin/clip.png', $element?->getAttribute('poster'));
         $source = $page->querySelector('video source[src="/fileadmin/clip.mp4"]');
         self::assertSame('video/mp4', $source?->getAttribute('type'));
@@ -694,6 +695,38 @@ final class ViewHelpersTest extends FunctionalTestCase
         self::assertSame('50vw', $img->getAttribute('sizes'));
         self::assertStringContainsString('200w', (string) $img->getAttribute('srcset'));
         self::assertSame('Ada, CC BY 4.0', trim((string) $page->querySelector('p')?->textContent));
+    }
+
+    /**
+     * A single address of an image comes in at most its width, never wider than its original, and a height narrows it
+     * to the ratio around its middle
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testPictureUriInOneWidth(): void
+    {
+        $image = $this->file('still.png');
+        $page = $this->document(<<<'HTML'
+            <div id="narrow">{base:picture.uri(image: image, width: 400, height: 200)}</div>
+            <div id="wide">{base:picture.uri(image: image, width: 2000)}</div>
+            <div id="same">{base:picture.uri(image: image, width: 2400, height: 1801)}</div>
+            HTML, ['image' => $image]);
+
+        $size = function (string $id) use ($page): array {
+            $uri = ltrim(trim((string) $page->querySelector('#' . $id)?->textContent), '/');
+            $size = getimagesize($this->instancePath . '/' . $uri);
+            self::assertIsArray($size);
+
+            return [$size[0], $size[1]];
+        };
+        self::assertSame([400, 200], $size('narrow'));
+        self::assertSame([800, 600], $size('wide'));
+        // Narrowed to 2400:1801, the image would lose less than a pixel of its width, so it stays whole
+        $text = static fn(string $id): string => trim((string) $page->querySelector('#' . $id)?->textContent);
+        self::assertSame($text('wide'), $text('same'));
     }
 
     /**
