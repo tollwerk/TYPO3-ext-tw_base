@@ -48,7 +48,20 @@ Die Komponente `twc:file.attribution` zeigt die Angabe sichtbar, etwa in der Bil
 
 ## Video und Audio
 
-Die Arten `twbase_video` und `twbase_audio` von Inhaltselementen zeigen Video und Audio vom eigenen Server wie in 4.x: Quellen im Feld `assets`, beim Video ein Standbild im Feld `image`, ein Ersatztext für Browser ohne das Element in `bodytext` und Textspuren und Transkripte im Feld `tx_twbase_tracks`. Jede Spur ist ein Datensatz der Tabelle `tx_twbase_track` mit Art, Sprache, dem Schalter „Auf der Seite zeigen“ und einer Datei (WebVTT, SRT oder Text) oder, bei einem Transkript, einem Text aus dem Editor. Ohne eigene Sprache gilt die der Seite. Ein Sitepackage rendert die Arten selbst; die Datensätze liefert der Prozessor `database-query` mit `where = parent = {field:uid}` und `orderBy = sorting`, ihre Dateien ein Prozessor `files` darunter.
+Die Arten `twbase_video` und `twbase_audio` von Inhaltselementen zeigen Video und Audio vom eigenen Server wie in 4.x: Quellen im Feld `assets`, beim Video ein Standbild im Feld `image`, ein Ersatztext für Browser ohne das Element in `bodytext` und Textspuren und Transkripte im Feld `tx_twbase_tracks`. Jede Spur ist ein Datensatz der Tabelle `tx_twbase_track` mit Art, Sprache, dem Schalter „Auf der Seite zeigen“ und einer Datei (WebVTT, SRT oder Text) oder, bei einem Transkript, einem Text aus dem Editor. Ohne eigene Sprache gilt die der Seite. Die Felder nehmen auch `m3u8`, `ogv`, `oga` und `vtt`; `tw_base` ergänzt sie in den Listen `mediafile_ext` und `textfile_ext` und gibt `m3u8` und `m4a` die Medientypen `application/x-mpegurl` und `audio/mp4`. Ein Sitepackage rendert die Arten selbst; die Datensätze liefert der Prozessor `database-query`, ihre Dateien ein Prozessor `files` darunter:
+
+```typoscript
+30 = database-query
+30 {
+    table = tx_twbase_track
+    pidInList.field = pid
+    where.dataWrap = parent = {field:uid}
+    orderBy = sorting
+    as = tracks
+    dataProcessing.10 = files
+    dataProcessing.10.references.fieldName = file
+}
+```
 
 Die Komponente `twc:media.player` zeigt das Element `video` oder `audio` mit `preload="metadata"`, den Quellen, dem Standbild und den gezeigten Spuren außer den Transkripten. Ohne eigenen Ersatztext verweist ein Satz auf die letzte Quelle. In den strukturierten Daten der Seite lernt das Medium (`VideoObject` oder `AudioObject` mit der Adresse der ersten Quelle als `@id`) Name und Beschreibung der ersten Quelle, Datum, Standbild, alle Quellen, die Untertitel und den Text jedes Transkripts, auch eines verborgenen. Rendert `twc:file.attribution` danach den Nachweis derselben Datei, bleibt die Art des Mediums. Die Transkripte zeigt das Sitepackage, etwa zum Aufklappen. `base:language` liefert den Namen einer Sprache wie in der Auswahl, etwa „Deutsch (German)“.
 

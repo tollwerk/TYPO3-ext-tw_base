@@ -22,10 +22,23 @@ if (!defined('TYPO3')) {
 $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
 if (is_array($configuration)) {
     $mail = is_array($configuration['MAIL'] ?? null) ? $configuration['MAIL'] : [];
+    $system = is_array($configuration['SYS'] ?? null) ? $configuration['SYS'] : [];
+    // A list of file extensions with those the media need, each once
+    $extended = static fn(string $list, string ...$extensions): string => implode(',', array_unique(array_filter(
+        [...explode(',', is_string($system[$list] ?? null) ? $system[$list] : ''), ...$extensions],
+        static fn(string $extension): bool => $extension !== '',
+    )));
 
     $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive($configuration, [
         // The steps of lean-media run in a worker, "typo3 messenger:consume doctrine", never in the request of a page
-        'SYS' => ['messenger' => ['routing' => [ProcessMedium::class => 'doctrine']]],
+        'SYS' => [
+            'messenger' => ['routing' => [ProcessMedium::class => 'doctrine']],
+            // The fields of video, audio and their tracks take these files, which TYPO3 does not know by default;
+            // playlists and M4A get the types of the former website, as the element names them in its sources
+            'mediafile_ext' => $extended('mediafile_ext', 'm3u8', 'oga', 'ogv'),
+            'textfile_ext' => $extended('textfile_ext', 'vtt'),
+            'FileInfo' => ['fileExtensionToMimeType' => ['m3u8' => 'application/x-mpegurl', 'm4a' => 'audio/mp4']],
+        ],
         // The layout "TwBase" for mails, see Tollwerk\TwBase\Mail\Mailer. The key is a number, as TYPO3 sorts the
         // paths by their numbers and appends those of a site with the next one; the core has 0 and 10
         'MAIL' => is_array($mail['layoutRootPaths'] ?? null)

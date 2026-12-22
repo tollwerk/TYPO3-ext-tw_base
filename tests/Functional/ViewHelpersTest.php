@@ -605,6 +605,37 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * Every file that the fields of video, audio and their tracks allow is a file TYPO3 accepts, with the type of the
+     * former website for playlists and M4A
+     *
+     * @return void
+     */
+    public function testMediaFilesAreAccepted(): void
+    {
+        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        self::assertIsArray($configuration);
+        $system = $configuration['SYS'] ?? null;
+        self::assertIsArray($system);
+        $accepted = [];
+        foreach (['mediafile_ext', 'textfile_ext', 'miscfile_ext'] as $list) {
+            $extensions = $system[$list] ?? null;
+            self::assertIsString($extensions);
+            $accepted = [...$accepted, ...explode(',', $extensions)];
+        }
+
+        foreach (['mp4', 'webm', 'ogv', 'm3u8', 'mp3', 'm4a', 'ogg', 'oga', 'wav', 'vtt', 'srt', 'txt'] as $extension) {
+            self::assertContains($extension, $accepted);
+        }
+
+        $types = $system['FileInfo'] ?? null;
+        self::assertIsArray($types);
+        self::assertSame(
+            ['m3u8' => 'application/x-mpegurl', 'm4a' => 'audio/mp4'],
+            array_intersect_key((array) ($types['fileExtensionToMimeType'] ?? []), ['m3u8' => 1, 'm4a' => 1]),
+        );
+    }
+
+    /**
      * An audio without its own fallback text links to its last source, and its structured data name it an audio
      *
      * @return void

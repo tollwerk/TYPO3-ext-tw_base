@@ -26,6 +26,7 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 - `twc:file.attribution` nimmt einen Titel der Datei vor „Quelle:“. Lizenzen von Creative Commons verweisen auf den Rechtstext in der Sprache der Seite (`legalcode.de`), CC0 auf die Erläuterung (`deed.de`); CC0 heißt „Kein Urheberrechtsschutz (CC0)“, wie in 4.x.
 - Video und Audio wie in 4.x: die Arten `twbase_video` und `twbase_audio`, die Tabelle `tx_twbase_track` für Textspuren und Transkripte, jetzt mit dem Element im Feld `parent` statt einer Liste im Element, die Komponente `twc:media.player` mit strukturierten Daten und `base:language` für den Namen einer Sprache. Eine Spur ohne eigene Sprache nimmt die der Seite; in 4.x stand die erste Sprache der Liste vorausgewählt.
 - `base:file.uri` mit `absolute: 0` für eine Adresse ab `/`.
+- Die Dateiendungen `m3u8`, `ogv`, `oga` und `vtt` in den Listen der erlaubten Dateien, da `security.system.enforceAllowedFileExtensions` sie sonst ablehnt, und die Medientypen von `m3u8` und `m4a` wie in `tw_tollwerk`.
 - `Tollwerk\TwBase\Exception\RuntimeException` für Fehler, die erst zur Laufzeit auftreten, etwa einen Dienst, der nicht antwortet.
 
 ### Geändert
