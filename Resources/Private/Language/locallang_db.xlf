@@ -54,6 +54,12 @@
             <trans-unit id="sys_file_metadata.tx_twbase_license_url" resname="sys_file_metadata.tx_twbase_license_url">
                 <source>Address of the licence text</source>
             </trans-unit>
+            <trans-unit id="sys_file_metadata.tx_twbase_skip_optimization" resname="sys_file_metadata.tx_twbase_skip_optimization">
+                <source>Do not optimize</source>
+            </trans-unit>
+            <trans-unit id="sys_file_metadata.tx_twbase_skip_optimization.description" resname="sys_file_metadata.tx_twbase_skip_optimization.description">
+                <source>Deliver the file as uploaded, without the optimization by lean-media, for example an animated vector graphic</source>
+            </trans-unit>
             <trans-unit id="tt_content.tx_twbase_heading_language" resname="tt_content.tx_twbase_heading_language">
                 <source>Language of the heading</source>
             </trans-unit>

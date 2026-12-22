@@ -93,6 +93,19 @@ ExtensionManagementUtility::addTCAcolumns('sys_file_metadata', [
             'allowedTypes' => ['url'],
         ],
     ],
+    // Keeps a file from lean-media, such as an animated vector graphic the optimization could break; the same file in
+    // every language. See Tollwerk\TwBase\Media\MediaService
+    'tx_twbase_skip_optimization' => [
+        'label' => 'tw_base.db:sys_file_metadata.tx_twbase_skip_optimization',
+        'description' => 'tw_base.db:sys_file_metadata.tx_twbase_skip_optimization.description',
+        'l10n_mode' => 'exclude',
+        'l10n_display' => 'defaultAsReadonly',
+        'config' => [
+            'type' => 'check',
+            'renderType' => 'checkboxToggle',
+            'default' => 0,
+        ],
+    ],
 ]);
 ExtensionManagementUtility::addFieldsToPalette(
     'sys_file_metadata',
@@ -105,4 +118,10 @@ ExtensionManagementUtility::addToAllTCAtypes(
     '--palette--;tw_base.db:sys_file_metadata.palette.attribution;twbaseAttribution',
     '',
     'after:creator',
+);
+ExtensionManagementUtility::addToAllTCAtypes(
+    'sys_file_metadata',
+    'tx_twbase_skip_optimization',
+    '',
+    'after:alternative',
 );

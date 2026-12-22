@@ -163,6 +163,26 @@ config.tx_twbase.shrink = html
 - **Grenzen:** Verdichtet werden allein Seiten, die mit `<!DOCTYPE html>` beginnen. Auf einer Seite mit ungecachten Teilen setzt TYPO3 Titel, Metadaten, CSS und JavaScript erst nach dem Cache ein; diese Zeilen im Kopf und am Ende der Seite bleiben unverdichtet.
 - **Content Security Policy:** `sourceopt` verträgt sich nicht mit Prüfsummen für eingebettete Skripte und Stile (`useNonce: false` in `csp.yaml`). TYPO3 bildet sie vor der Verdichtung, `sourceopt` entfernt danach auch in Skripten und Stilen leere Zeilen, und der Browser blockiert sie. Einmalwerte, die Voreinstellung von TYPO3, und `html` sind nicht betroffen.
 
+## Bilder und Medien mit lean-media
+
+`base:picture` gibt ein Bild als `picture` mit Quellen in mehreren Breiten aus. Ist der Dienst [lean-media](https://code.tollwerk.net/joschi-kuphal/lean-media) angebunden, kommen die Dateien von dort: für jede Breite die optimierte Fassung des Originals und jedes Format, das kleiner ist, gestaffelt nach Größe; eine Vektorgrafik kommt optimiert von SVGO. Ohne Anbindung oder solange ein Ergebnis fehlt, verarbeitet TYPO3 das Bild wie bisher.
+
+```php
+// config/system/additional.php oder ext_localconf.php der Website
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'] = [
+    'url' => 'http://lean-media:8080', // leer: keine Anbindung
+    'widths' => [320, 640, 960, 1280, 1920], // Breiten jeder neuen Datei, die Vorgabe
+    'preview' => true, // Vorschaugrafik für Fotos und deckende Grafiken, die Vorgabe
+];
+```
+
+- **Pfade:** lean-media liest die Originale unter demselben absoluten Pfad wie TYPO3, etwa mit `fileadmin` als eingebundenem Ordner und als Wurzel von lean-media. Der Speicher muss lokal und öffentlich sein; Dateien aus Speichern, die nicht öffentlich sind, bekommen keine öffentlichen Kopien unter `public/media/`. Der Ordner `public/media/` gehört zum Datenbestand der Website, wie `fileadmin`.
+- **Ablauf:** Eine neue oder ersetzte Datei kommt mit ihren Breiten in die Tabelle `tx_twbase_media` und in die Warteschlange `doctrine` von Symfony Messenger; eine Seite, die eine andere Breite oder einen Ausschnitt braucht, stellt ihre Anfrage selbst ein. Ein Worker arbeitet sie ab: `vendor/bin/typo3 messenger:consume doctrine`. Jeder Schritt fragt lean-media einmal und meldet sich, solange der Dienst rechnet, mit wachsendem Abstand von 10 Sekunden bis 5 Minuten wieder. Ein fertiges Ergebnis lädt er nach `public/media/`, unterhalb des Hashs der Datei und des Rezepts, prüft die Größe jeder Datei und quittiert es danach, sodass lean-media es löscht. Die Seiten, die die Datei zeigen, tragen ihr Cache-Tag `tx_twbase_media_<uid>` und werden danach neu erzeugt. Fehlt eine erzeugte Datei, etwa nach dem Leeren von `public/media/`, holt der Worker das Ergebnis erneut. Ein MP4 mit dem Inhaltsverzeichnis am Ende ersetzt er durch die Fassung mit dem Inhaltsverzeichnis am Anfang, wenn die Datei sich seitdem nicht geändert hat und der Schalter „Nicht optimieren“ aus ist. Wird eine Datei gelöscht oder ersetzt, verschwinden die Zeilen ihres alten Inhalts und die erzeugten Dateien, die keine andere Datei nutzt.
+- **Fehler:** Eine Absage von lean-media, etwa für eine Datei außerhalb seiner Ordner, beendet den Auftrag sofort; ist der Dienst nicht erreichbar, versucht der nächste Schritt es erneut, bis etwa einen Tag lang. Jeder gescheiterte Auftrag und jedes gescheiterte Werkzeug stehen im Log von TYPO3, unter den Komponenten `Tollwerk.TwBase.Media.*`.
+- **Befehle:** `twbase:media:submit` stellt alle Bilder, Vektorgrafiken und MP4-Dateien ein, die noch keine Anfrage haben, etwa nach einem Import. Er stellt außerdem Aufträge erneut ein, die seit einer Stunde ohne Fortschritt sind, etwa nach einem Worker, der mitten in einem Schritt endete; er gehört deshalb regelmäßig ausgeführt, etwa vor jedem Start des Workers. Mit `--retry` entfernt er vorher die gescheiterten Aufträge, sodass ihre Dateien nach Behebung der Ursache einen neuen Auftrag bekommen. `twbase:media:status` nennt den Zustand des Dienstes und die Zahl der Aufträge je Zustand und endet mit 1, wenn ein Werkzeug oder ein Auftrag gescheitert ist, mit 2 ohne Anbindung.
+- **Nicht optimieren:** Der Schalter an der Datei hält sie von lean-media fern, etwa eine animierte Vektorgrafik, die SVGO beschädigen könnte. Ein MP4, das vor dem Setzen des Schalters schon umgestellt wurde, behält das Inhaltsverzeichnis vorn; Bild und Ton ändern sich dabei nicht.
+- **Version von lean-media:** Die Quittung braucht `DELETE /media/{sha256}/results/{recipe}`; ein älterer Dienst löscht seine Ergebnisse nicht, und jede Quittung steht als Warnung im Log.
+
 ## Entwicklung
 
 ```sh

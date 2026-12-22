@@ -15,3 +15,11 @@ services:
       - '../Classes/Icon/Icon.php'
       - '../Classes/Mail/MailDefinition.php'
       - '../Classes/Mail/MailExample.php'
+      - '../Classes/Media/Job.php'
+      - '../Classes/Media/MediaRequest.php'
+      - '../Classes/Media/MediaResult.php'
+      - '../Classes/Media/Message/'
+
+  # lean-media over HTTP; tests replace it with a double
+  Tollwerk\TwBase\Media\LeanMedia:
+    alias: Tollwerk\TwBase\Media\LeanMediaClient

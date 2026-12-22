@@ -71,6 +71,14 @@
                 <source>Address of the licence text</source>
                 <target state="translated">Dirección del texto de la licencia</target>
             </trans-unit>
+            <trans-unit id="sys_file_metadata.tx_twbase_skip_optimization" resname="sys_file_metadata.tx_twbase_skip_optimization">
+                <source>Do not optimize</source>
+                <target state="translated">No optimizar</target>
+            </trans-unit>
+            <trans-unit id="sys_file_metadata.tx_twbase_skip_optimization.description" resname="sys_file_metadata.tx_twbase_skip_optimization.description">
+                <source>Deliver the file as uploaded, without the optimization by lean-media, for example an animated vector graphic</source>
+                <target state="translated">El archivo se entrega tal como se subió, sin la optimización de lean-media, por ejemplo un gráfico vectorial animado</target>
+            </trans-unit>
             <trans-unit id="tt_content.tx_twbase_heading_language" resname="tt_content.tx_twbase_heading_language">
                 <source>Language of the heading</source>
                 <target state="translated">Idioma del encabezado</target>
