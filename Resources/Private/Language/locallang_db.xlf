@@ -60,6 +60,27 @@
             <trans-unit id="sys_file_metadata.tx_twbase_skip_optimization.description" resname="sys_file_metadata.tx_twbase_skip_optimization.description">
                 <source>Deliver the file as uploaded, without the optimization by lean-media, for example an animated vector graphic</source>
             </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_audio" resname="tt_content.CType.twbase_audio">
+                <source>Audio</source>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_audio.description" resname="tt_content.CType.twbase_audio.description">
+                <source>Audio from the own server with text tracks and transcript</source>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_video" resname="tt_content.CType.twbase_video">
+                <source>Video</source>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_video.description" resname="tt_content.CType.twbase_video.description">
+                <source>Video from the own server with still image, text tracks and transcript</source>
+            </trans-unit>
+            <trans-unit id="tt_content.bodytext.audio" resname="tt_content.bodytext.audio">
+                <source>Fallback text for browsers without audio</source>
+            </trans-unit>
+            <trans-unit id="tt_content.bodytext.video" resname="tt_content.bodytext.video">
+                <source>Fallback text for browsers without video</source>
+            </trans-unit>
+            <trans-unit id="tt_content.image.poster" resname="tt_content.image.poster">
+                <source>Still image</source>
+            </trans-unit>
             <trans-unit id="tt_content.tx_twbase_heading_language" resname="tt_content.tx_twbase_heading_language">
                 <source>Language of the heading</source>
             </trans-unit>
@@ -86,6 +107,42 @@
             </trans-unit>
             <trans-unit id="tt_content.tx_twbase_heading_type.6" resname="tt_content.tx_twbase_heading_type.6">
                 <source>Heading level 6 (x-small)</source>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_tracks" resname="tt_content.tx_twbase_tracks">
+                <source>Text tracks and transcripts</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track" resname="tx_twbase_track">
+                <source>Text track</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.file" resname="tx_twbase_track.file">
+                <source>File (WebVTT, SRT or text)</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind" resname="tx_twbase_track.kind">
+                <source>Kind</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.captions" resname="tx_twbase_track.kind.captions">
+                <source>Captions</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.chapters" resname="tx_twbase_track.kind.chapters">
+                <source>Chapters</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.descriptions" resname="tx_twbase_track.kind.descriptions">
+                <source>Descriptions</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.subtitles" resname="tx_twbase_track.kind.subtitles">
+                <source>Subtitles</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.transcript" resname="tx_twbase_track.kind.transcript">
+                <source>Transcript</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.language" resname="tx_twbase_track.language">
+                <source>Language</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.render" resname="tx_twbase_track.render">
+                <source>Show on the page</source>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.transcript" resname="tx_twbase_track.transcript">
+                <source>Transcript</source>
             </trans-unit>
         </body>
     </file>

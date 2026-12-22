@@ -545,6 +545,88 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * A video offers its sources, still image and shown text tracks, and the structured data learn it with its files,
+     * captions and transcripts; its own escaped values stay text
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     * @throws JsonException If the graph is no JSON
+     */
+    public function testPlayerOfAVideo(): void
+    {
+        $video = $this->reference($this->file('clip.mp4'), ['alternative' => 'Clip <b>&</b> more']);
+        $transcript = '<h2>Talk</h2> <p>Hi &amp; bye</p>';
+        $captions = ['kind' => 'captions', 'language' => '', 'render' => 1];
+        $subtitles = ['kind' => 'subtitles', 'language' => 'ab', 'render' => 0];
+        $tracks = [
+            ['data' => $captions, 'files' => [$this->file('clip.vtt')]],
+            ['data' => $subtitles, 'files' => [$this->file('clip.srt')]],
+            ['data' => ['kind' => 'transcript', 'language' => 'en', 'render' => 1, 'transcript' => $transcript]],
+        ];
+        $page = $this->document(
+            '<twc:media.player type="video" sources="{0: video}" tracks="{tracks}" poster="{poster}" language="en" />',
+            ['video' => $video, 'tracks' => $tracks, 'poster' => $this->file('clip.png')],
+        );
+
+        $element = $page->querySelector('video[preload="metadata"]');
+        self::assertSame('/fileadmin/clip.png', $element?->getAttribute('poster'));
+        $source = $page->querySelector('video source[src="/fileadmin/clip.mp4"]');
+        self::assertSame('video/mp4', $source?->getAttribute('type'));
+        $shown = $page->querySelectorAll('video track');
+        self::assertCount(1, $shown);
+        self::assertSame(
+            ['captions (en)', '/fileadmin/clip.vtt', 'captions', 'en'],
+            array_map(
+                static fn(string $name): ?string => $shown->item(0)?->getAttribute($name),
+                ['label', 'src', 'kind', 'srclang'],
+            ),
+        );
+        self::assertSame('/fileadmin/clip.mp4', $page->querySelector('video p a')?->getAttribute('href'));
+
+        $host = 'http://localhost/fileadmin/';
+        $graph = json_decode($this->get(StructuredDataGraph::class)->toJson(), true, 8, JSON_THROW_ON_ERROR);
+        self::assertSame(['@context' => 'https://schema.org', '@graph' => [[
+            '@type' => 'VideoObject',
+            '@id' => $host . 'clip.mp4',
+            'name' => 'Clip <b>&</b> more',
+            'uploadDate' => '1970-01-01T00:00:00+00:00',
+            'thumbnailUrl' => $host . 'clip.png',
+            'contentUrl' => [$host . 'clip.mp4'],
+            'encoding' => [
+                ['@type' => 'MediaObject', 'contentUrl' => $host . 'clip.mp4', 'encodingFormat' => 'video/mp4'],
+            ],
+            'caption' => [
+                ['@type' => 'MediaObject', 'contentUrl' => $host . 'clip.vtt', 'encodingFormat' => 'text/vtt'],
+            ],
+            'transcript' => ['Talk Hi & bye'],
+        ]]], $graph);
+    }
+
+    /**
+     * An audio without its own fallback text links to its last source, and its structured data name it an audio
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     * @throws JsonException If the graph is no JSON
+     */
+    public function testPlayerOfAnAudio(): void
+    {
+        $page = $this->document(
+            '<twc:media.player type="audio" sources="{0: first, 1: last}" class="Audio" />',
+            ['first' => $this->file('talk.mp4'), 'last' => $this->file('talk.png')],
+        );
+
+        self::assertCount(2, $page->querySelectorAll('audio.Audio[controls] source'));
+        self::assertSame('/fileadmin/talk.png', $page->querySelector('audio p a')?->getAttribute('href'));
+        self::assertNull($page->querySelector('track, [poster]'));
+        self::assertStringContainsString('"@type":"AudioObject"', $this->get(StructuredDataGraph::class)->toJson());
+    }
+
+    /**
      * Pictures offer modern formats in several widths, with attribution from the metadata
      *
      * @return void
@@ -772,9 +854,27 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * A reference to a file, with its own properties
+     *
+     * @param File                 $file       File
+     * @param array<string, mixed> $properties Properties of the reference, such as its alternative text
+     *
+     * @return FileReference
+     *
+     * @throws InvalidArgumentException If the file is missing
+     */
+    private function reference(File $file, array $properties): FileReference
+    {
+        $defaults = ['uid' => 1, 'uid_local' => $file->getUid(), 'title' => null, 'description' => null];
+
+        return new FileReference($properties + $defaults);
+    }
+
+    /**
      * A file in fileadmin
      *
-     * @param string $name Name; PNG files are an image of 800 by 600 pixels, SVG files a square
+     * @param string $name Name; PNG files are an image of 800 by 600 pixels, SVG files a square, MP4 files a clip and
+     *                     text tracks empty
      *
      * @return File
      *
@@ -788,6 +888,10 @@ final class ViewHelpersTest extends FunctionalTestCase
         $path = $this->instancePath . '/fileadmin/' . $name;
         if (str_ends_with($name, '.svg')) {
             file_put_contents($path, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
+        } elseif (str_ends_with($name, '.mp4')) {
+            copy(__DIR__ . '/Fixtures/Media/clip.mp4', $path);
+        } elseif (preg_match('/\\.(vtt|srt)$/', $name) === 1) {
+            file_put_contents($path, "WEBVTT\n");
         } else {
             $image = imagecreatetruecolor(800, 600);
             self::assertInstanceOf(GdImage::class, $image);

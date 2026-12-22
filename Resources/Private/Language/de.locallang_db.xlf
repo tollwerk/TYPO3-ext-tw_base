@@ -79,6 +79,34 @@
                 <source>Deliver the file as uploaded, without the optimization by lean-media, for example an animated vector graphic</source>
                 <target state="translated">Die Datei wird wie hochgeladen ausgeliefert, ohne die Optimierung durch lean-media, etwa eine animierte Vektorgrafik</target>
             </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_audio" resname="tt_content.CType.twbase_audio">
+                <source>Audio</source>
+                <target state="translated">Audio</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_audio.description" resname="tt_content.CType.twbase_audio.description">
+                <source>Audio from the own server with text tracks and transcript</source>
+                <target state="translated">Audio vom eigenen Server mit Textspuren und Transkript</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_video" resname="tt_content.CType.twbase_video">
+                <source>Video</source>
+                <target state="translated">Video</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_video.description" resname="tt_content.CType.twbase_video.description">
+                <source>Video from the own server with still image, text tracks and transcript</source>
+                <target state="translated">Video vom eigenen Server mit Standbild, Textspuren und Transkript</target>
+            </trans-unit>
+            <trans-unit id="tt_content.bodytext.audio" resname="tt_content.bodytext.audio">
+                <source>Fallback text for browsers without audio</source>
+                <target state="translated">Ersatztext für Browser ohne Audio</target>
+            </trans-unit>
+            <trans-unit id="tt_content.bodytext.video" resname="tt_content.bodytext.video">
+                <source>Fallback text for browsers without video</source>
+                <target state="translated">Ersatztext für Browser ohne Video</target>
+            </trans-unit>
+            <trans-unit id="tt_content.image.poster" resname="tt_content.image.poster">
+                <source>Still image</source>
+                <target state="translated">Standbild</target>
+            </trans-unit>
             <trans-unit id="tt_content.tx_twbase_heading_language" resname="tt_content.tx_twbase_heading_language">
                 <source>Language of the heading</source>
                 <target state="translated">Sprache der Überschrift</target>
@@ -114,6 +142,54 @@
             <trans-unit id="tt_content.tx_twbase_heading_type.6" resname="tt_content.tx_twbase_heading_type.6">
                 <source>Heading level 6 (x-small)</source>
                 <target state="translated">Überschrift Ebene 6 (x-small)</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_tracks" resname="tt_content.tx_twbase_tracks">
+                <source>Text tracks and transcripts</source>
+                <target state="translated">Textspuren und Transkripte</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track" resname="tx_twbase_track">
+                <source>Text track</source>
+                <target state="translated">Textspur</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.file" resname="tx_twbase_track.file">
+                <source>File (WebVTT, SRT or text)</source>
+                <target state="translated">Datei (WebVTT, SRT oder Text)</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind" resname="tx_twbase_track.kind">
+                <source>Kind</source>
+                <target state="translated">Art</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.captions" resname="tx_twbase_track.kind.captions">
+                <source>Captions</source>
+                <target state="translated">Untertitel</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.chapters" resname="tx_twbase_track.kind.chapters">
+                <source>Chapters</source>
+                <target state="translated">Kapitel</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.descriptions" resname="tx_twbase_track.kind.descriptions">
+                <source>Descriptions</source>
+                <target state="translated">Audiodeskription</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.subtitles" resname="tx_twbase_track.kind.subtitles">
+                <source>Subtitles</source>
+                <target state="translated">Übersetzungen &amp; Hintergrundinfos</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.transcript" resname="tx_twbase_track.kind.transcript">
+                <source>Transcript</source>
+                <target state="translated">Transkript</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.language" resname="tx_twbase_track.language">
+                <source>Language</source>
+                <target state="translated">Sprache</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.render" resname="tx_twbase_track.render">
+                <source>Show on the page</source>
+                <target state="translated">Auf der Seite zeigen</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.transcript" resname="tx_twbase_track.transcript">
+                <source>Transcript</source>
+                <target state="translated">Transkript</target>
             </trans-unit>
         </body>
     </file>

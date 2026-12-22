@@ -67,28 +67,27 @@ final class LanguageItems implements ItemsProcessorInterface
         }
 
         asort($names);
-        foreach ($names as $code => $name) {
-            $own = $this->ownName($code);
-            $items->add(new SelectItem('select', ($own === null) ? $name : $own . ' (' . $name . ')', $code));
+        foreach (array_keys($names) as $code) {
+            $items->add(new SelectItem('select', self::name($code), $code));
         }
 
         return $items;
     }
 
     /**
-     * Name of a language in itself
-     *
-     * Locale::getDisplayLanguage() would fall back to the language of the server.
+     * Name of a language: its own name with the English one in parentheses, such as "Deutsch (German)", or the English
+     * name alone where the own one is unknown
      *
      * @param string $code Code of the language
      *
-     * @return string|null Name, or NULL if it is unknown
+     * @return string
      */
-    private function ownName(string $code): ?string
+    public static function name(string $code): string
     {
+        $english = (string) Locale::getDisplayLanguage($code, 'en');
         $names = ResourceBundle::create($code, 'ICUDATA-lang', false)?->get('Languages', false);
-        $name = ($names instanceof ResourceBundle) ? $names->get($code, false) : null;
+        $own = ($names instanceof ResourceBundle) ? $names->get($code, false) : null;
 
-        return \is_string($name) ? $name : null;
+        return \is_string($own) ? $own . ' (' . $english . ')' : $english;
     }
 }

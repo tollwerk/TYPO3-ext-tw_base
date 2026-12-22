@@ -95,6 +95,13 @@ final class HeadingFieldsTest extends FunctionalTestCase
     #[TestWith(['tt_content', 'tx_twbase_heading_type', 'Darstellung'])]
     #[TestWith(['tt_content', 'tx_twbase_heading_language', 'Sprache der Überschrift'])]
     #[TestWith(['pages', 'tx_twbase_title_language', 'Sprache des Titels'])]
+    #[TestWith(['tt_content', 'tx_twbase_tracks', 'Textspuren und Transkripte'])]
+    #[TestWith(['tx_twbase_track', 'parent', ''])]
+    #[TestWith(['tx_twbase_track', 'kind', 'Art'])]
+    #[TestWith(['tx_twbase_track', 'language', 'Sprache'])]
+    #[TestWith(['tx_twbase_track', 'render', 'Auf der Seite zeigen'])]
+    #[TestWith(['tx_twbase_track', 'file', 'Datei (WebVTT, SRT oder Text)'])]
+    #[TestWith(['tx_twbase_track', 'transcript', 'Transkript'])]
     public function fieldsExistWithLabels(string $table, string $column, string $expected): void
     {
         $columns = $this->getConnectionPool()->getConnectionForTable($table)->getSchemaInformation()

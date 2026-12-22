@@ -18,3 +18,9 @@ CREATE TABLE tx_twbase_media (
     KEY state (state, tstamp),
     KEY folder (sha256, recipe)
 );
+
+-- Text tracks and transcripts of a video or an audio; TYPO3 adds the other columns from the TCA
+CREATE TABLE tx_twbase_track (
+    parent int(11) unsigned DEFAULT '0' NOT NULL,
+    KEY parent (parent)
+);

@@ -27,6 +27,14 @@
                 <source>email</source>
                 <target state="translated">e-mail</target>
             </trans-unit>
+            <trans-unit id="media.audio.fallback" resname="media.audio.fallback">
+                <source>Your browser doesn't support HTML5 audio. You may &lt;a href="%s"&gt;download the audio&lt;/a&gt; and listen to it offline instead.</source>
+                <target state="translated">Il tuo browser non supporta l’audio HTML5. Puoi invece &lt;a href="%s"&gt;scaricare l’audio&lt;/a&gt; e ascoltarlo offline.</target>
+            </trans-unit>
+            <trans-unit id="media.video.fallback" resname="media.video.fallback">
+                <source>Your browser doesn't support HTML5 video. You may &lt;a href="%s"&gt;download the video&lt;/a&gt; and view it offline instead.</source>
+                <target state="translated">Il tuo browser non supporta i video HTML5. Puoi invece &lt;a href="%s"&gt;scaricare il video&lt;/a&gt; e guardarlo offline.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

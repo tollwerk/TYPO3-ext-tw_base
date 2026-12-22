@@ -79,6 +79,34 @@
                 <source>Deliver the file as uploaded, without the optimization by lean-media, for example an animated vector graphic</source>
                 <target state="translated">Il file viene fornito così come è stato caricato, senza l’ottimizzazione di lean-media, ad esempio una grafica vettoriale animata</target>
             </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_audio" resname="tt_content.CType.twbase_audio">
+                <source>Audio</source>
+                <target state="translated">Audio</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_audio.description" resname="tt_content.CType.twbase_audio.description">
+                <source>Audio from the own server with text tracks and transcript</source>
+                <target state="translated">Audio dal proprio server con tracce di testo e trascrizione</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_video" resname="tt_content.CType.twbase_video">
+                <source>Video</source>
+                <target state="translated">Video</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.twbase_video.description" resname="tt_content.CType.twbase_video.description">
+                <source>Video from the own server with still image, text tracks and transcript</source>
+                <target state="translated">Video dal proprio server con immagine fissa, tracce di testo e trascrizione</target>
+            </trans-unit>
+            <trans-unit id="tt_content.bodytext.audio" resname="tt_content.bodytext.audio">
+                <source>Fallback text for browsers without audio</source>
+                <target state="translated">Testo alternativo per i browser senza audio</target>
+            </trans-unit>
+            <trans-unit id="tt_content.bodytext.video" resname="tt_content.bodytext.video">
+                <source>Fallback text for browsers without video</source>
+                <target state="translated">Testo alternativo per i browser senza video</target>
+            </trans-unit>
+            <trans-unit id="tt_content.image.poster" resname="tt_content.image.poster">
+                <source>Still image</source>
+                <target state="translated">Immagine fissa</target>
+            </trans-unit>
             <trans-unit id="tt_content.tx_twbase_heading_language" resname="tt_content.tx_twbase_heading_language">
                 <source>Language of the heading</source>
                 <target state="translated">Lingua dell’intestazione</target>
@@ -114,6 +142,54 @@
             <trans-unit id="tt_content.tx_twbase_heading_type.6" resname="tt_content.tx_twbase_heading_type.6">
                 <source>Heading level 6 (x-small)</source>
                 <target state="translated">Intestazione di livello 6 (x-small)</target>
+            </trans-unit>
+            <trans-unit id="tt_content.tx_twbase_tracks" resname="tt_content.tx_twbase_tracks">
+                <source>Text tracks and transcripts</source>
+                <target state="translated">Tracce di testo e trascrizioni</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track" resname="tx_twbase_track">
+                <source>Text track</source>
+                <target state="translated">Traccia di testo</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.file" resname="tx_twbase_track.file">
+                <source>File (WebVTT, SRT or text)</source>
+                <target state="translated">File (WebVTT, SRT o testo)</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind" resname="tx_twbase_track.kind">
+                <source>Kind</source>
+                <target state="translated">Tipo</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.captions" resname="tx_twbase_track.kind.captions">
+                <source>Captions</source>
+                <target state="translated">Sottotitoli per non udenti</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.chapters" resname="tx_twbase_track.kind.chapters">
+                <source>Chapters</source>
+                <target state="translated">Capitoli</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.descriptions" resname="tx_twbase_track.kind.descriptions">
+                <source>Descriptions</source>
+                <target state="translated">Audiodescrizione</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.subtitles" resname="tx_twbase_track.kind.subtitles">
+                <source>Subtitles</source>
+                <target state="translated">Sottotitoli</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.kind.transcript" resname="tx_twbase_track.kind.transcript">
+                <source>Transcript</source>
+                <target state="translated">Trascrizione</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.language" resname="tx_twbase_track.language">
+                <source>Language</source>
+                <target state="translated">Lingua</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.render" resname="tx_twbase_track.render">
+                <source>Show on the page</source>
+                <target state="translated">Mostra nella pagina</target>
+            </trans-unit>
+            <trans-unit id="tx_twbase_track.transcript" resname="tx_twbase_track.transcript">
+                <source>Transcript</source>
+                <target state="translated">Trascrizione</target>
             </trans-unit>
         </body>
     </file>

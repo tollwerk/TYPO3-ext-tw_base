@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Visual type and language of the headings of content elements
+ * Visual type and language of the headings of content elements, and the elements for video and audio with their text
+ * tracks and transcripts
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -52,3 +53,44 @@ ExtensionManagementUtility::addTCAcolumns('tt_content', [
         ],
     ],
 ]);
+
+// Video and audio from the own server, as in tw_base 4.x: the sources, a still image for the video and the text
+// tracks; the text is the fallback for browsers without the element
+ExtensionManagementUtility::addTCAcolumns('tt_content', [
+    'tx_twbase_tracks' => [
+        'label' => 'tw_base.db:tt_content.tx_twbase_tracks',
+        'exclude' => true,
+        'config' => [
+            'type' => 'inline',
+            'foreign_table' => 'tx_twbase_track',
+            'foreign_field' => 'parent',
+            'foreign_sortby' => 'sorting',
+            'appearance' => ['collapseAll' => true, 'useSortable' => true],
+        ],
+    ],
+]);
+$media = [
+    'video' => 'assets, image;tw_base.db:tt_content.image.poster, tx_twbase_tracks',
+    'audio' => 'assets, tx_twbase_tracks',
+];
+foreach ($media as $medium => $fields) {
+    ExtensionManagementUtility::addRecordType(
+        [
+            'label' => 'tw_base.db:tt_content.CType.twbase_' . $medium,
+            'description' => 'tw_base.db:tt_content.CType.twbase_' . $medium . '.description',
+            'value' => 'twbase_' . $medium,
+            'icon' => ($medium === 'video') ? 'mimetypes-media-video' : 'content-audio',
+            'group' => 'default',
+        ],
+        '--palette--;;headers, bodytext;tw_base.db:tt_content.bodytext.' . $medium
+            . ', --div--;core.form.tabs:media, ' . $fields
+            . ', --div--;core.form.tabs:appearance, --palette--;;frames, --palette--;;appearanceLinks'
+            . ', --div--;core.form.tabs:categories, categories, --div--;core.form.tabs:extended',
+        ['columnsOverrides' => [
+            'bodytext' => ['config' => ['enableRichtext' => true]],
+            'assets' => ['config' => [
+                'allowed' => ($medium === 'video') ? 'mp4, webm, ogv, m3u8' : 'mp3, m4a, ogg, oga, wav',
+            ]],
+        ]],
+    );
+}

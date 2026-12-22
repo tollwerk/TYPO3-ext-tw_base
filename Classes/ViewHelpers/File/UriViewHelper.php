@@ -27,7 +27,8 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  * Returns the absolute address of the original of a file
  *
  * The address names the file itself, not a processed copy, such as for the id of an image in structured data or the
- * subject of RDFa: {base:file.uri(file: image)}.
+ * subject of RDFa: {base:file.uri(file: image)}. With absolute: 0, the address starts with "/", such as for the
+ * sources of a video.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -48,6 +49,7 @@ final class UriViewHelper extends AbstractViewHelper
     public function initializeArguments(): void
     {
         $this->registerArgument('file', FileInterface::class . '|' . ExtbaseFileReference::class, 'File', true);
+        $this->registerArgument('absolute', 'bool', 'Whether the address names its host', false, true);
     }
 
     /**
@@ -76,8 +78,11 @@ final class UriViewHelper extends AbstractViewHelper
             return $url;
         }
 
-        return str_starts_with($url, '/')
-            ? $params->getRequestHost() . $url
-            : $params->getSiteUrl() . $url;
+        $absolute = $this->boolArgument('absolute');
+        if (str_starts_with($url, '/')) {
+            return ($absolute ? $params->getRequestHost() : '') . $url;
+        }
+
+        return ($absolute ? $params->getSiteUrl() : $params->getSitePath()) . $url;
     }
 }

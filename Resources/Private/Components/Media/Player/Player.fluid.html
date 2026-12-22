@@ -1,0 +1,56 @@
+<f:argument name="type" type="string" description="video or audio" />
+<f:argument name="sources" type="array" description="Sources of the medium, as references to files; the first one names the medium" />
+<f:argument name="tracks" type="array" optional="1" description="Records of tx_twbase_track, each as data with its files, as from the processor database-query" />
+<f:argument name="poster" type="TYPO3\CMS\Core\Resource\FileInterface" optional="1" description="Still image of a video" />
+<f:argument name="fallback" type="string" optional="1" description="Text from the editor for browsers without the element, markup" />
+<f:argument name="language" type="string" optional="1" default="" description="Language of the page, for tracks without their own" />
+<f:argument name="date" type="int" optional="1" default="0" description="Time of publication as a Unix timestamp" />
+<f:argument name="class" type="string" optional="1" description="Further classes" />
+<f:comment>
+    Video or audio from the own server, as in tw_base 4.x (Partials/Media/Rendering/Videoplus.html): the browser loads the
+    metadata at once, the text tracks are those of the element, and the fallback text or a link to the file replaces it
+    in browsers without it. The structured data of the page learn the medium with its files, captions and transcripts.
+    The transcripts themselves are for the page to show. Fluid escapes no value inside the children of f:variable, so
+    each part escapes its values itself.
+</f:comment>
+<f:variable name="uri" value="{base:file.uri(file: sources.0)}" />
+<f:variable name="object" value="{f:if(condition: '{type} == \'audio\'', then: 'AudioObject', else: 'VideoObject')}" />
+<base:structuredData.register type="{object}" id="{uri}" data="{name: sources.0.alternative, uploadDate: '{date -> f:format.date(format: \'c\')}'}" />
+<f:if condition="{sources.0.description}"><base:structuredData.set id="{uri}" key="description" value="{sources.0.description}" /></f:if>
+<f:if condition="{poster}"><base:structuredData.set id="{uri}" key="thumbnailUrl" value="{base:file.uri(file: poster)}" /></f:if>
+<f:variable name="entity" value="{base:structuredData.entityContext.get()}" />
+<f:if condition="{entity}"><base:structuredData.add id="{entity}" key="{type}" value="{'@type': object, '@id': uri}" /></f:if>
+<f:variable name="elements">
+    <f:for each="{sources}" as="source" iteration="iteration">
+        <f:variable name="sourceUri" value="{base:file.uri(file: source)}" />
+        <base:structuredData.add id="{uri}" key="contentUrl" value="{sourceUri}" />
+        <base:structuredData.add id="{uri}" key="encoding" value="{'@type': 'MediaObject', contentUrl: sourceUri, encodingFormat: source.mimeType}" />
+        <source src="{base:file.uri(file: source, absolute: 0) -> f:format.htmlspecialchars()}" type="{source.mimeType -> f:format.htmlspecialchars()}">
+        <f:if condition="{iteration.isLast}"><f:variable name="download" value="{base:file.uri(file: source, absolute: 0)}" /></f:if>
+    </f:for>
+    <f:for each="{tracks}" as="track">
+        <f:if condition="{track.data.kind} == 'transcript'">
+            <f:then><base:structuredData.add id="{uri}" key="transcript" value="{track.data.transcript -> f:format.stripTags() -> f:format.htmlentitiesDecode() -> f:format.trim()}" /></f:then>
+            <f:else if="{track.files.0}">
+                <f:variable name="trackLanguage" value="{f:if(condition: track.data.language, then: track.data.language, else: language)}" />
+                <f:if condition="{track.data.kind} == 'captions'">
+                    <f:variable name="format" value="{f:if(condition: '{track.files.0.extension} == \'vtt\'', then: 'text/vtt', else: 'text/plain')}" />
+                    <base:structuredData.add id="{uri}" key="caption" value="{'@type': 'MediaObject', contentUrl: '{base:file.uri(file: track.files.0)}', encodingFormat: format}" />
+                </f:if>
+                <f:if condition="{track.data.render}">
+                    <f:variable name="label" value="{f:if(condition: track.files.0.title, then: track.files.0.title, else: '{track.data.kind} ({trackLanguage})')}" />
+                    <track label="{label -> f:format.htmlspecialchars()}" src="{base:file.uri(file: track.files.0, absolute: 0) -> f:format.htmlspecialchars()}" kind="{track.data.kind -> f:format.htmlspecialchars()}" srclang="{trackLanguage -> f:format.htmlspecialchars()}">
+                </f:if>
+            </f:else>
+        </f:if>
+    </f:for>
+    <f:comment>The text from the editor is markup of the processing of rich text; the label holds the escaped address</f:comment>
+    <f:if condition="{fallback}">
+        <f:then><f:format.html>{fallback}</f:format.html></f:then>
+        <f:else><p>{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:media.{type}.fallback', arguments: {0: '{download -> f:format.htmlspecialchars()}'}) -> f:format.raw()}</p></f:else>
+    </f:if>
+</f:variable>
+<f:comment>The elements are markup of the values above, each escaped</f:comment>
+<{type} controls preload="metadata"{f:if(condition: poster, then: ' poster="{base:file.uri(file: poster, absolute: 0) -> f:format.htmlspecialchars()}"')}{f:if(condition: class, then: ' class="{class -> f:format.htmlspecialchars()}"')}>
+    {elements -> f:format.raw()}
+</{type}>
