@@ -4,7 +4,8 @@
 <f:comment>
     Attribution of a file: source, creator, year and licence, each linked where it has an address, as Creative Commons
     describes it in RDFa about the file. The image of the file in the structured data of the page learns the same.
-    Without creator and licence, the file needs no attribution and nothing renders.
+    Without creator and licence, the file needs no attribution and nothing renders. Fluid escapes no value inside the
+    children of f:variable, so each part escapes its values itself.
 </f:comment>
 <f:variable name="attribution" value="{base:file.attribution(file: file)}" />
 <f:if condition="{attribution}">
@@ -12,15 +13,15 @@
     <f:variable name="source" value="" />
     <f:if condition="{attribution.source}">
         <f:variable name="link" value="{base:link.info(typolink: attribution.source)}" />
-        <f:variable name="source"><a href="{attribution.source}">{link.host}</a></f:variable>
+        <f:variable name="source"><a href="{attribution.source -> f:format.htmlspecialchars()}">{link.host -> f:format.htmlspecialchars()}</a></f:variable>
     </f:if>
-    <f:variable name="creator"><f:if condition="{attribution.creator}"><f:if condition="{attribution.creatorUrl}"><f:then><a href="{attribution.creatorUrl}" property="cc:attributionName" rel="cc:attributionURL">{attribution.creator}</a></f:then><f:else><span property="cc:attributionName">{attribution.creator}</span></f:else></f:if></f:if></f:variable>
+    <f:variable name="creator"><f:if condition="{attribution.creator}"><f:if condition="{attribution.creatorUrl}"><f:then><a href="{attribution.creatorUrl -> f:format.htmlspecialchars()}" property="cc:attributionName" rel="cc:attributionURL">{attribution.creator -> f:format.htmlspecialchars()}</a></f:then><f:else><span property="cc:attributionName">{attribution.creator -> f:format.htmlspecialchars()}</span></f:else></f:if></f:if></f:variable>
     <f:variable name="year"><f:if condition="{attribution.year}"><time property="dc:dateCopyrighted" datetime="{attribution.year}">{attribution.year}</time></f:if></f:variable>
-    <f:variable name="license"><f:if condition="{attribution.licenseName}"><f:if condition="{attribution.licenseUrl}"><f:then><a href="{attribution.licenseUrl}" rel="license">{attribution.licenseName}</a></f:then><f:else>{attribution.licenseName}</f:else></f:if></f:if></f:variable>
-    <f:comment>The parts are markup of the values above, which Fluid escaped</f:comment>
+    <f:variable name="license"><f:if condition="{attribution.licenseName}"><f:if condition="{attribution.licenseUrl}"><f:then><a href="{attribution.licenseUrl -> f:format.htmlspecialchars()}" rel="license">{attribution.licenseName -> f:format.htmlspecialchars()}</a></f:then><f:else>{attribution.licenseName -> f:format.htmlspecialchars()}</f:else></f:if></f:if></f:variable>
+    <f:comment>The parts are markup of the values above, each escaped</f:comment>
     <f:variable name="items">{source -> f:format.raw()}<f:if condition="{creator} && {source}">, </f:if>{creator -> f:format.raw()}<f:if condition="{year} && ({source} || {creator})">, </f:if>{year -> f:format.raw()}<f:if condition="{license} && ({source} || {creator} || {year})">, </f:if>{license -> f:format.raw()}</f:variable>
-    <f:variable name="prefix"><f:if condition="{title}">{title}, </f:if>{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source')}</f:variable>
-    <f:comment>The items are markup of the parts, see above, and the prefix holds the escaped title</f:comment>
+    <f:variable name="prefix"><f:if condition="{title}">{title -> f:format.htmlspecialchars()}, </f:if>{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source') -> f:format.htmlspecialchars()}</f:variable>
+    <f:comment>The items are markup of the parts, see above, and the prefix holds the escaped title and label</f:comment>
     <f:if condition="{uri}">
         <f:then><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#" about="{uri}">{prefix -> f:format.raw()} {items -> f:format.raw()}</div></f:then>
         <f:else><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#">{prefix -> f:format.raw()} {items -> f:format.raw()}</div></f:else>

@@ -30,6 +30,7 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 - Neu geschrieben für TYPO3 14, bisher als Pfad-Paket in der Website des Accessibility Club entwickelt. Die Fassung davor liegt im Zweig `4.x`.
 - Name, Adresse und Quelle der Urheberangabe heißen jetzt `creator` und `source` wie in EXT:filemetadata und `tx_twbase_creator_url`, statt `tx_twbase_author`, `tx_twbase_author_url` und `tx_twbase_source_url` aus 4.x. Der Upgrade-Wizard `twBase_attributionFrom4x` überträgt die alten Werte, wo die neuen Felder leer sind, und ersetzt NULL im Jahr und in den Feldern der Lizenz, an dem der Datenbankvergleich sonst scheitert; das README beschreibt die Schritte.
+- `twc:file.attribution` maskiert jeden Wert der Metadaten und den Titel; 4.x gab sie unmaskiert aus. Quelle, Adresse der Urheberin oder des Urhebers und Adresse einer eigenen Lizenz gelten allein mit `http` oder `https`, sodass etwa `javascript:` nie in einen Link gelangt.
 - Adresse, Jahr, Lizenz und Adresse der Lizenz gelten in jeder Sprache gleich (`l10n_mode` `exclude`), wie `creator`; übersetzte Seiten mischen nach einer Korrektur nicht mehr den neuen Namen mit der alten Lizenz.
 - Eine Überschrift gilt als Sprung (`Heading--skipped` und Warnung im Protokoll), wenn sie gegenüber der vorigen Überschrift eine Ebene auslässt. In 4.x zählte die Ebene des umgebenden Bereichs; das meldete auch richtige Gliederungen.
 - Der Alternativtext in den Metadaten ist wieder Pflicht wie in 4.x, und Videos haben wieder ein Feld dafür.

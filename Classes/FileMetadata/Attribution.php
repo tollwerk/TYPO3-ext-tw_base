@@ -75,13 +75,28 @@ final readonly class Attribution
 
         return new self(
             $creator,
-            self::string($metadata, 'tx_twbase_creator_url'),
-            self::string($metadata, 'source'),
+            self::url($metadata, 'tx_twbase_creator_url'),
+            self::url($metadata, 'source'),
             ((int) $year > 0) ? (int) $year : null,
             $license,
             $custom ? self::string($metadata, 'tx_twbase_license_name') : ($license?->title($translate) ?? ''),
-            $custom ? self::string($metadata, 'tx_twbase_license_url') : ($license?->url($language) ?? ''),
+            $custom ? self::url($metadata, 'tx_twbase_license_url') : ($license?->url($language) ?? ''),
         );
+    }
+
+    /**
+     * Address in the metadata, if it is one on the web; any other, such as javascript:, would run in the link
+     *
+     * @param array<mixed> $metadata Metadata
+     * @param string       $key      Key
+     *
+     * @return string Address, or an empty string
+     */
+    private static function url(array $metadata, string $key): string
+    {
+        $url = self::string($metadata, $key);
+
+        return (preg_match('%^https?://%i', $url) === 1) ? $url : '';
     }
 
     /**

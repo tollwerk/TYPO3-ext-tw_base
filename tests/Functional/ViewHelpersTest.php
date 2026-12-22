@@ -508,6 +508,43 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * The attribution escapes every value of the metadata and of its title, and it links web addresses only
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testAttributionEscapesItsValues(): void
+    {
+        $image = $this->file('escape.png');
+        $image->getMetaData()->add([
+            'creator' => '<img src=x onerror=alert(1)> & Co',
+            'tx_twbase_creator_url' => 'https://ada.example.org/" onmouseover="alert(2)',
+            'source' => 'javascript:alert(3)',
+            'tx_twbase_license' => 'custom',
+            'tx_twbase_license_name' => '<b>Own</b>',
+            'tx_twbase_license_url' => 'data:text/html,<script>alert(4)</script>',
+        ])->save();
+        $output = $this->render(
+            '<twc:file.attribution file="{file}" title="{title}" />',
+            ['file' => $image, 'title' => '<i>Dawn</i> & "Dusk"'],
+            new SiteLanguage(0, 'en_US.UTF-8', new Uri('/'), ['title' => 'English']),
+        );
+        $page = HTMLDocument::createFromString('<!doctype html>' . $output, LIBXML_NOERROR);
+        $attribution = $page->querySelector('.Attribution');
+
+        self::assertSame(
+            '<i>Dawn</i> & "Dusk", Source: <img src=x onerror=alert(1)> & Co, <b>Own</b>',
+            $this->text($attribution),
+        );
+        self::assertCount(0, $page->querySelectorAll('img, i, b, script, [onmouseover]'));
+        $links = $page->querySelectorAll('.Attribution a');
+        self::assertCount(1, $links);
+        self::assertSame('https://ada.example.org/" onmouseover="alert(2)', $links->item(0)?->getAttribute('href'));
+    }
+
+    /**
      * Pictures offer modern formats in several widths, with attribution from the metadata
      *
      * @return void
