@@ -136,6 +136,13 @@ final class MediaTest extends FunctionalTestCase
         self::assertFalse($media->accepts($file));
         self::assertFalse($media->accepts($this->add('notes.txt')));
         self::assertCount(1, $this->rows());
+
+        // A record whose file is gone, though not marked as missing
+        $gone = $this->add('gone.png', 'gone');
+        unlink($gone->getForLocalProcessing(false));
+        self::assertFalse($gone->isMissing());
+        self::assertFalse($media->accepts($gone));
+        self::assertFalse($media->submit($gone, $media->defaultRequest()));
     }
 
     /**

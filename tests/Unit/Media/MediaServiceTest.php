@@ -118,6 +118,7 @@ final class MediaServiceTest extends UnitTestCase
         $file->method('isMissing')->willReturn(false);
         $file->method('getStorage')->willReturn($storage);
         $file->method('getProperty')->willReturn(null);
+        $file->method('exists')->willReturn(true);
 
         return $file;
     }

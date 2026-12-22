@@ -266,7 +266,9 @@ final readonly class MediaService
             && !$file->isMissing()
             && ($file->getStorage()->getDriverType() === 'Local')
             && $file->getStorage()->isPublic()
-            && !(bool) $file->getProperty(self::SKIP);
+            && !(bool) $file->getProperty(self::SKIP)
+            // A record may name a file that is gone without being marked as missing, as after a copy of a database
+            && $file->exists();
     }
 
     /**
