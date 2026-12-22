@@ -54,7 +54,14 @@ final class AttributionTest extends UnitTestCase
         self::assertSame(1843, $attribution->year);
         self::assertSame(License::ByNcSa, $attribution->license);
         self::assertSame('CC BY-NC-SA 4.0', $attribution->licenseName);
-        self::assertSame('https://creativecommons.org/licenses/by-nc-sa/4.0/', $attribution->licenseUrl);
+        self::assertSame('https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode', $attribution->licenseUrl);
+
+        // In another language, the legal code of Creative Commons in that language; an invalid code changes nothing
+        $metadata = ['tx_twbase_license' => 'BY'];
+        $german = Attribution::fromMetadata($metadata, $this->translate(...), 'de');
+        $invalid = Attribution::fromMetadata($metadata, $this->translate(...), 'de/x');
+        self::assertSame('https://creativecommons.org/licenses/by/4.0/legalcode.de', $german?->licenseUrl);
+        self::assertSame('https://creativecommons.org/licenses/by/4.0/legalcode', $invalid?->licenseUrl);
     }
 
     /**
@@ -104,7 +111,8 @@ final class AttributionTest extends UnitTestCase
     }
 
     /**
-     * Every licence has a name, except a custom one; only "All rights reserved" is a translation
+     * Every licence has a name, except a custom one; "All rights reserved" and the dedication to the public domain are
+     * translations
      *
      * @return void
      */
@@ -112,8 +120,8 @@ final class AttributionTest extends UnitTestCase
     {
         self::assertSame('[tw_base.messages:license.all]', License::AllRightsReserved->title($this->translate(...)));
         self::assertNull(License::AllRightsReserved->url());
-        self::assertSame('CC0 1.0', License::Cc0->title($this->translate(...)));
-        self::assertSame('https://creativecommons.org/publicdomain/zero/1.0/', License::Cc0->url());
+        self::assertSame('[tw_base.messages:license.cc0]', License::Cc0->title($this->translate(...)));
+        self::assertSame('https://creativecommons.org/publicdomain/zero/1.0/deed', License::Cc0->url());
         self::assertNull(License::Custom->title($this->translate(...)));
         self::assertNull(License::Custom->url());
         self::assertSame('CC BY 4.0', License::By->title($this->translate(...)));

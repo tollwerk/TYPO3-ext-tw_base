@@ -1,4 +1,5 @@
 <f:argument name="file" type="object" description="File, or a reference to it, whose metadata name who made it and under which licence it may be used" />
+<f:argument name="title" type="string" optional="1" default="" description="Title of the file in front of the line" />
 <f:argument name="class" type="string" optional="1" default="" description="Further classes" />
 <f:comment>
     Attribution of a file: source, creator, year and licence, each linked where it has an address, as Creative Commons
@@ -18,10 +19,11 @@
     <f:variable name="license"><f:if condition="{attribution.licenseName}"><f:if condition="{attribution.licenseUrl}"><f:then><a href="{attribution.licenseUrl}" rel="license">{attribution.licenseName}</a></f:then><f:else>{attribution.licenseName}</f:else></f:if></f:if></f:variable>
     <f:comment>The parts are markup of the values above, which Fluid escaped</f:comment>
     <f:variable name="items">{source -> f:format.raw()}<f:if condition="{creator} && {source}">, </f:if>{creator -> f:format.raw()}<f:if condition="{year} && ({source} || {creator})">, </f:if>{year -> f:format.raw()}<f:if condition="{license} && ({source} || {creator} || {year})">, </f:if>{license -> f:format.raw()}</f:variable>
-    <f:comment>The items are markup of the parts, see above</f:comment>
+    <f:variable name="prefix"><f:if condition="{title}">{title}, </f:if>{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source')}</f:variable>
+    <f:comment>The items are markup of the parts, see above, and the prefix holds the escaped title</f:comment>
     <f:if condition="{uri}">
-        <f:then><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#" about="{uri}">{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source')} {items -> f:format.raw()}</div></f:then>
-        <f:else><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#">{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source')} {items -> f:format.raw()}</div></f:else>
+        <f:then><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#" about="{uri}">{prefix -> f:format.raw()} {items -> f:format.raw()}</div></f:then>
+        <f:else><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#">{prefix -> f:format.raw()} {items -> f:format.raw()}</div></f:else>
     </f:if>
     <f:if condition="{uri}">
         <base:structuredData.register type="ImageObject" id="{uri}" data="{contentUrl: uri}" />

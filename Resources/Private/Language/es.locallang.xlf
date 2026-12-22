@@ -11,6 +11,10 @@
                 <source>All rights reserved</source>
                 <target state="translated">Todos los derechos reservados</target>
             </trans-unit>
+            <trans-unit id="license.cc0" resname="license.cc0">
+                <source>No Copyright (CC0)</source>
+                <target state="translated">Sin derechos de autor (CC0)</target>
+            </trans-unit>
             <trans-unit id="mail.footer.contact" resname="mail.footer.contact">
                 <source>Write to us: %s</source>
                 <target state="translated">Escríbanos: %s</target>

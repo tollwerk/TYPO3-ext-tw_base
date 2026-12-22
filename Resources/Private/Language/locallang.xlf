@@ -9,6 +9,9 @@
             <trans-unit id="license.all" resname="license.all">
                 <source>All rights reserved</source>
             </trans-unit>
+            <trans-unit id="license.cc0" resname="license.cc0">
+                <source>No Copyright (CC0)</source>
+            </trans-unit>
             <trans-unit id="mail.footer.contact" resname="mail.footer.contact">
                 <source>Write to us: %s</source>
             </trans-unit>

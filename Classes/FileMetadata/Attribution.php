@@ -58,10 +58,11 @@ final readonly class Attribution
      *
      * @param array<mixed>            $metadata  Metadata, as from sys_file_metadata
      * @param Closure(string): string $translate Translation of a label, for the name of a licence
+     * @param string                  $language  Code of the language of the page, for the licence text
      *
      * @return self|null Attribution, or NULL if the metadata names neither creator nor licence
      */
-    public static function fromMetadata(array $metadata, Closure $translate): ?self
+    public static function fromMetadata(array $metadata, Closure $translate, string $language = 'en'): ?self
     {
         $license = License::tryFrom(self::string($metadata, 'tx_twbase_license'));
         $creator = self::string($metadata, 'creator');
@@ -79,7 +80,7 @@ final readonly class Attribution
             ((int) $year > 0) ? (int) $year : null,
             $license,
             $custom ? self::string($metadata, 'tx_twbase_license_name') : ($license?->title($translate) ?? ''),
-            $custom ? self::string($metadata, 'tx_twbase_license_url') : ($license?->url() ?? ''),
+            $custom ? self::string($metadata, 'tx_twbase_license_url') : ($license?->url($language) ?? ''),
         );
     }
 

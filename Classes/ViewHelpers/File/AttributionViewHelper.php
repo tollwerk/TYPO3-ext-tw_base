@@ -17,7 +17,6 @@ namespace Tollwerk\TwBase\ViewHelpers\File;
 
 use Tollwerk\TwBase\FileMetadata\Attribution;
 use Tollwerk\TwBase\ViewHelpers\TypedArguments;
-use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
@@ -73,22 +72,12 @@ final class AttributionViewHelper extends AbstractViewHelper
             return null;
         }
 
-        $labels = $this->labels();
-
-        return Attribution::fromMetadata($file->getProperties(), $labels->sL(...));
-    }
-
-    /**
-     * Labels in the language of the page
-     *
-     * @return LanguageService
-     */
-    private function labels(): LanguageService
-    {
         $language = $this->request()?->getAttribute('language');
-
-        return $language instanceof SiteLanguage
+        $labels = ($language instanceof SiteLanguage)
             ? $this->languageServiceFactory->createFromSiteLanguage($language)
             : $this->languageServiceFactory->create('en');
+        $code = ($language instanceof SiteLanguage) ? $language->getLocale()->getLanguageCode() : 'en';
+
+        return Attribution::fromMetadata($file->getProperties(), $labels->sL(...), $code);
     }
 }

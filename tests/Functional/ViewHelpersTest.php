@@ -382,10 +382,17 @@ final class ViewHelpersTest extends FunctionalTestCase
         $image->getMetaData()->add(['creator' => 'Ada', 'tx_twbase_license' => 'all'])->save();
         $german = new SiteLanguage(1, 'de_DE.UTF-8', new Uri('/de/'), ['title' => 'Deutsch']);
         $source = '<f:variable name="attribution" value="{base:file.attribution(file: image)}" />'
-            . '<p>{attribution.licenseName}</p>';
+            . '<p>{attribution.licenseName} {attribution.licenseUrl}</p>';
 
-        self::assertSame('<p>All rights reserved</p>', trim($this->render($source, ['image' => $image])));
-        self::assertSame('<p>Alle Rechte vorbehalten</p>', trim($this->render($source, ['image' => $image], $german)));
+        self::assertSame('<p>All rights reserved </p>', trim($this->render($source, ['image' => $image])));
+        self::assertSame('<p>Alle Rechte vorbehalten </p>', trim($this->render($source, ['image' => $image], $german)));
+
+        // The dedication to the public domain has a name, and Creative Commons translates its deed
+        $image->getMetaData()->add(['tx_twbase_license' => 'CC0'])->save();
+        self::assertSame(
+            '<p>Kein Urheberrechtsschutz (CC0) https://creativecommons.org/publicdomain/zero/1.0/deed.de</p>',
+            trim($this->render($source, ['image' => $image], $german)),
+        );
     }
 
     /**
@@ -453,7 +460,7 @@ final class ViewHelpersTest extends FunctionalTestCase
         $year = $attribution->querySelector('time[property="dc:dateCopyrighted"]');
         self::assertSame('2019', $year?->getAttribute('datetime'));
         self::assertSame(
-            'https://creativecommons.org/licenses/by-nd/4.0/',
+            'https://creativecommons.org/licenses/by-nd/4.0/legalcode',
             $attribution->querySelector('a[rel="license"]')?->getAttribute('href'),
         );
         self::assertSame(
@@ -461,15 +468,15 @@ final class ViewHelpersTest extends FunctionalTestCase
             . '"@id":"http://localhost/fileadmin/credit.png","contentUrl":"http://localhost/fileadmin/credit.png",'
             . '"author":"Ada \\u0026 Co","creator":"Ada \\u0026 Co","copyrightHolder":"Ada \\u0026 Co",'
             . '"copyrightYear":2019,'
-            . '"license":"https://creativecommons.org/licenses/by-nd/4.0/",'
+            . '"license":"https://creativecommons.org/licenses/by-nd/4.0/legalcode",'
             . '"sameAs":"https://images.example.org/credit"}]}',
             $this->get(StructuredDataGraph::class)->toJson(),
         );
     }
 
     /**
-     * Without addresses, the attribution names creator and licence as text; without creator and licence, nothing
-     * renders
+     * Without addresses, the attribution names creator and licence as text, after the title of the file if given;
+     * without creator and licence, nothing renders
      *
      * @return void
      *
@@ -480,10 +487,10 @@ final class ViewHelpersTest extends FunctionalTestCase
     {
         $image = $this->file('rights.png');
         $image->getMetaData()->add(['creator' => 'Ada', 'tx_twbase_license' => 'all'])->save();
-        $page = $this->attribution($image);
+        $page = $this->attribution($image, 'title="Sunset"');
 
         self::assertSame(
-            'Source: Ada, All rights reserved',
+            'Sunset, Source: Ada, All rights reserved',
             $this->text($page->querySelector('.Attribution')),
         );
         self::assertCount(0, $page->querySelectorAll('a'));

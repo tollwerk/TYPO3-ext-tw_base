@@ -50,6 +50,13 @@ enum License: string
     public const string ALL_RIGHTS_RESERVED = 'tw_base.messages:license.all';
 
     /**
+     * Label of the name of the public domain dedication, which Creative Commons translates
+     *
+     * @var string
+     */
+    public const string NO_COPYRIGHT = 'tw_base.messages:license.cc0';
+
+    /**
      * Version of the Creative Commons licences
      *
      * @var string
@@ -68,26 +75,32 @@ enum License: string
         // The names of the Creative Commons licences are proper names in every language
         return match ($this) {
             self::AllRightsReserved => $translate(self::ALL_RIGHTS_RESERVED),
-            self::Cc0 => 'CC0 1.0',
+            self::Cc0 => $translate(self::NO_COPYRIGHT),
             self::Custom => null,
             default => 'CC ' . $this->value . ' ' . self::CC_VERSION,
         };
     }
 
     /**
-     * Address of the licence text
+     * Address of the licence text: the legal code of a licence, the deed of the public domain dedication
+     *
+     * @param string $language Code of the language of the page, such as "de", for the translation by Creative Commons
      *
      * @return string|null Address, or NULL without a public licence text
      */
-    public function url(): ?string
+    public function url(string $language = 'en'): ?string
     {
+        // Creative Commons names the English text without a suffix
+        $suffix = (($language === 'en') || (preg_match('/^[a-z]{2}$/', $language) !== 1)) ? '' : '.' . $language;
+
         return match ($this) {
             self::AllRightsReserved, self::Custom => null,
-            self::Cc0 => 'https://creativecommons.org/publicdomain/zero/1.0/',
+            self::Cc0 => 'https://creativecommons.org/publicdomain/zero/1.0/deed' . $suffix,
             default => \sprintf(
-                'https://creativecommons.org/licenses/%s/%s/',
+                'https://creativecommons.org/licenses/%s/%s/legalcode%s',
                 strtolower($this->value),
                 self::CC_VERSION,
+                $suffix,
             ),
         };
     }
