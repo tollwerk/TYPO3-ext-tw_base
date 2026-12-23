@@ -12840,12 +12840,12 @@
             "source": {
                 "type": "git",
                 "url": "git@code.tollwerk.net:tollwerk/guidelines.git",
-                "reference": "c93fd87a8c7111ab89f191eac0d4b3896e7367e4"
+                "reference": "712b83618b9b7d4375262d734f2ea488511d8020"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://code.tollwerk.net/api/v4/projects/tollwerk%2Fguidelines/repository/archive.zip?sha=c93fd87a8c7111ab89f191eac0d4b3896e7367e4",
-                "reference": "c93fd87a8c7111ab89f191eac0d4b3896e7367e4",
+                "url": "https://code.tollwerk.net/api/v4/projects/tollwerk%2Fguidelines/repository/archive.zip?sha=712b83618b9b7d4375262d734f2ea488511d8020",
+                "reference": "712b83618b9b7d4375262d734f2ea488511d8020",
                 "shasum": ""
             },
             "require": {
@@ -12915,7 +12915,7 @@
                 "source": "https://code.tollwerk.net/tollwerk/guidelines/-/tree/main",
                 "issues": "https://code.tollwerk.net/tollwerk/guidelines/-/issues"
             },
-            "time": "2026-12-21T12:35:55+01:00"
+            "time": "2026-12-23T12:37:34+01:00"
         },
         {
             "name": "tomasvotruba/type-coverage",
