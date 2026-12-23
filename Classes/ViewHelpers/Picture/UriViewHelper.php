@@ -113,7 +113,8 @@ final class UriViewHelper extends AbstractViewHelper
         $height = $this->intArgument('height') ?? 0;
         $ratio = ($height > 0) ? $width / $height : null;
         $breakpoint = new Breakpoint(null, $crop, $width . 'w', $width . 'px', $ratio);
-        $sources = (($file instanceof File) ? $this->optimized->sources($file, $image, $breakpoint) : null)
+        // An attribute with a single image shows no preview
+        $sources = (($file instanceof File) ? $this->optimized->sources($file, $image, $breakpoint, false) : null)
             ?? $this->processed->sources($image, $breakpoint, '');
 
         return $sources->src ?? '';

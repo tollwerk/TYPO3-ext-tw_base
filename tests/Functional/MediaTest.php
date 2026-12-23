@@ -328,7 +328,8 @@ final class MediaTest extends FunctionalTestCase
 
     /**
      * The size lean-media measured for a video goes with its result, and the still image takes it, cut around its
-     * middle; before the measurement the video has no size
+     * middle, also in the player after a source lean-media does not measure; before the measurement the video has no
+     * size
      *
      * @return void
      *
@@ -356,11 +357,34 @@ final class MediaTest extends FunctionalTestCase
         ]);
         $this->get(ProcessMediumHandler::class)(new ProcessMedium((int) $this->field('uid', 0)));
 
-        $page = $this->picture($size . $source, $this->add('still.png'), ['video' => $video]);
+        $image = $this->add('still.png');
+        $page = $this->picture($size . $source, $image, ['video' => $video]);
         self::assertSame('400x200', trim((string) $page->querySelector('#size')?->textContent));
         $still = trim((string) $page->querySelector('#still')?->textContent);
         $still = getimagesize(Environment::getPublicPath() . '/' . ltrim($still, '/'));
         self::assertSame([400, 200], [$still[0] ?? null, $still[1] ?? null]);
+        // The still image asks lean-media for its width without a preview, as no attribute shows one
+        $previews = [];
+        foreach ($this->rows() as $row) {
+            $spec = json_decode(\is_string($row['spec'] ?? null) ? $row['spec'] : '', true);
+            if (!\is_array($spec) || (($spec['widths'] ?? null) !== [400])) {
+                continue;
+            }
+
+            $previews[] = $spec['preview'] ?? null;
+        }
+
+        self::assertSame([false], $previews);
+
+        // The player takes the size from the first source lean-media measured, here after a playlist
+        // TYPO3 refuses a playlist as an upload, so it comes in as a file already there
+        file_put_contents(Environment::getPublicPath() . '/fileadmin/clip.m3u8', "#EXTM3U\n");
+        $list = $this->storage()->getFile('clip.m3u8');
+        $player = '<twc:media.player type="video" sources="{0: list, 1: video}" poster="{image}" />';
+        $page = $this->picture($player, $image, ['video' => $video, 'list' => $list]);
+        $poster = ltrim((string) $page->querySelector('video')?->getAttribute('poster'), '/');
+        $poster = getimagesize(Environment::getPublicPath() . '/' . $poster);
+        self::assertSame([400, 200], [$poster[0] ?? null, $poster[1] ?? null]);
     }
 
     /**

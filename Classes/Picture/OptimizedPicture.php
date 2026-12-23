@@ -60,14 +60,19 @@ final readonly class OptimizedPicture
      * @param File          $file       File of the image
      * @param FileInterface $image      Image, possibly a reference with crop variants
      * @param Breakpoint    $breakpoint Breakpoint
+     * @param boolean       $preview    Whether the image wants a preview, as the image of a picture does
      *
      * @return PictureSources|null Files, or NULL if there is no result yet or the descriptors name pixel densities
      *
      * @throws ViewHelperException If the descriptors are invalid
      */
-    public function sources(File $file, FileInterface $image, Breakpoint $breakpoint): ?PictureSources
-    {
-        $request = $this->request($image, $breakpoint);
+    public function sources(
+        File $file,
+        FileInterface $image,
+        Breakpoint $breakpoint,
+        bool $preview = true,
+    ): ?PictureSources {
+        $request = $this->request($image, $breakpoint, $preview && ($breakpoint->media === null));
         $result = ($request instanceof MediaRequest) ? $this->result($file, $request) : null;
         $renditions = ($request instanceof MediaRequest)
             ? ($result?->renditions($request->crop['name'], max([0, ...$request->widths])) ?? [])
@@ -87,7 +92,7 @@ final readonly class OptimizedPicture
             $fallbacks[$rendition['width']] = $rendition['fallback']['file'];
         }
 
-        $preview = ($breakpoint->media === null) ? $result->preview() : null;
+        $preview = $request->preview ? $result->preview() : null;
         // A preview larger than the limit is no preview of lean-media, so the rest stays unread
         $markup = ($preview === null)
             ? false
@@ -135,12 +140,13 @@ final readonly class OptimizedPicture
      *
      * @param FileInterface $image      Image, possibly a reference with crop variants
      * @param Breakpoint    $breakpoint Breakpoint
+     * @param boolean       $preview    Whether the request asks for a preview
      *
      * @return MediaRequest|null Request, or NULL if lean-media cannot prepare the descriptors
      *
      * @throws ViewHelperException If the descriptors are invalid
      */
-    private function request(FileInterface $image, Breakpoint $breakpoint): ?MediaRequest
+    private function request(FileInterface $image, Breakpoint $breakpoint, bool $preview): ?MediaRequest
     {
         $widths = [];
         foreach ($breakpoint->descriptors()->getCandidates() as $candidate) {
@@ -159,7 +165,7 @@ final readonly class OptimizedPicture
                 'y' => $area->getOffsetTop(),
                 'width' => $area->getWidth(),
                 'height' => $area->getHeight(),
-            ], $widths, $breakpoint->media === null);
+            ], $widths, $preview);
         } catch (UnexpectedValueException) {
             // A descriptor of 0w: TYPO3 handles it
             return null;
