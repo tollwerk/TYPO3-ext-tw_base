@@ -155,11 +155,16 @@ final class IconTest extends FunctionalTestCase
             '<svg><use xlink:href="#icon-Plus"/></svg><svg><use xlink:href="#icon-Plus"/></svg>',
             '<svg>' . $plus . '</svg><svg>' . $plus . '</svg>',
         ];
+        $tick = '<path class="Icon__path" fill="none" d="M4 10 l5 4 8-8.5"/>';
+        yield 'several times with a class' => [
+            '<body><svg><use xlink:href="#icon-Checkmark"/></svg><svg><use xlink:href="#icon-Checkmark"/></svg></body>',
+            '<body><svg>' . $tick . '</svg><svg>' . $tick . '</svg></body>',
+        ];
         yield 'none' => ['<body><p>$1 \0</p></body>', '<body><p>$1 \0</p></body>'];
     }
 
     /**
-     * An icon that a page has several times is in the sprite, one that it has only once in its place
+     * An icon that a page has several times is in the sprite, one that it has only once or with a class in its place
      *
      * @param string $html     HTML
      * @param string $expected HTML with its icons
@@ -207,6 +212,7 @@ final class IconTest extends FunctionalTestCase
 
         self::assertSame([
             ['label' => '---', 'value' => ''],
+            ['label' => 'Checkmark', 'value' => 'Checkmark.svg'],
             ['label' => 'Plus', 'value' => 'Plus.svg'],
             ['label' => 'Window External', 'value' => 'WindowExternal.svg'],
         ], $parameters['items']);

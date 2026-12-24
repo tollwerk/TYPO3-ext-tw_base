@@ -26,7 +26,9 @@ use TYPO3\CMS\Core\Http\StreamFactory;
 
 /**
  * Puts the icons of a page into its markup: one that the page has several times into a sprite at its beginning, which
- * all of its places refer to, and one that it has only once into its place
+ * all of its places refer to, and one that it has only once into its place. An icon with a class in its drawing goes
+ * into every place, as the former extension wrote each icon: the stylesheet of the page reaches its parts there, but
+ * not through a reference, such as the tick of a checked box.
  *
  * This happens in the complete page, as uncached parts such as a form may have icons, too.
  *
@@ -52,6 +54,13 @@ final readonly class IconSprite implements MiddlewareInterface
      * @var string
      */
     private const string REFERENCE = '~<use xlink:href="#' . self::ID . '([^"]+)"\s*(?:/>|></use>)~';
+
+    /**
+     * Class of a part of an icon, which the stylesheet of the page may style
+     *
+     * @var string
+     */
+    private const string CLASSES = '~<[a-z]+\b[^>]*\sclass=~i';
 
     /**
      * Beginning of the body
@@ -128,7 +137,7 @@ final readonly class IconSprite implements MiddlewareInterface
         $sprite = '';
         foreach (array_count_values($references[1]) as $name => $count) {
             $content = $this->iconLibrary->icon((string) $name)->content ?? '';
-            if ($hasBody && ($count > 1)) {
+            if ($hasBody && ($count > 1) && (1 !== preg_match(self::CLASSES, $content))) {
                 $sprite .= '<g id="' . self::ID . $name . '">' . $content . '</g>';
             } else {
                 $places[$name] = $content;
