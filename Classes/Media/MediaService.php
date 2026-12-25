@@ -94,6 +94,8 @@ final readonly class MediaService
     /**
      * The result of a file and a request, queued if it is missing
      *
+     * Without the connection, finished results still count, such as those a stage has published with its content.
+     *
      * @param File         $file    File
      * @param MediaRequest $request Request
      *
@@ -106,23 +108,27 @@ final readonly class MediaService
      */
     public function result(File $file, MediaRequest $request): ?MediaResult
     {
-        if (!$this->accepts($file)) {
+        if (!$this->suits($file)) {
             return null;
         }
 
         $row = $this->repository->find($file->getUid(), $file->getSha1(), $request->hash());
         if ($row === null) {
-            $this->queue($file, $request);
+            if ($this->configuration->isEnabled()) {
+                $this->queue($file, $request);
+            }
 
             return null;
         }
 
         $result = $this->fromRow($row);
         if (($result instanceof MediaResult) && !$result->isComplete()) {
-            // Someone removed files, as with the folder emptied: lean-media produces them again
-            $uid = self::int($row, 'uid');
-            $this->repository->update($uid, ['state' => 'queued', 'job' => '', 'attempts' => 0]);
-            $this->bus->dispatch(new ProcessMedium($uid));
+            if ($this->configuration->isEnabled()) {
+                // Someone removed files, as with the folder emptied: lean-media produces them again
+                $uid = self::int($row, 'uid');
+                $this->repository->update($uid, ['state' => 'queued', 'job' => '', 'attempts' => 0]);
+                $this->bus->dispatch(new ProcessMedium($uid));
+            }
 
             return null;
         }
@@ -258,11 +264,7 @@ final readonly class MediaService
     }
 
     /**
-     * Whether lean-media handles a file
-     *
-     * Only with an address, for a file in a public local storage that lean-media can read at the same path, of one of
-     * the extensions and without the switch that keeps it from lean-media. The produced files are public, so a file
-     * of a storage that is not public never gets any.
+     * Whether lean-media takes a file: only with an address, and if the file suits it
      *
      * @param File $file File
      *
@@ -272,8 +274,25 @@ final readonly class MediaService
      */
     public function accepts(File $file): bool
     {
-        return $this->configuration->isEnabled()
-            && \in_array(strtolower($file->getExtension()), self::EXTENSIONS, true)
+        return $this->configuration->isEnabled() && $this->suits($file);
+    }
+
+    /**
+     * Whether a file is one for lean-media
+     *
+     * A file in a public local storage that lean-media can read at the same path, of one of
+     * the extensions and without the switch that keeps it from lean-media. The produced files are public, so a file
+     * of a storage that is not public never gets any.
+     *
+     * @param File $file File
+     *
+     * @return boolean
+     *
+     * @throws RuntimeException If the storage of the file cannot be found
+     */
+    private function suits(File $file): bool
+    {
+        return \in_array(strtolower($file->getExtension()), self::EXTENSIONS, true)
             && ($file->getSha1() !== '')
             && !$file->isMissing()
             && ($file->getStorage()->getDriverType() === 'Local')

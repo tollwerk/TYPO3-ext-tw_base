@@ -25,13 +25,16 @@ use Override;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Throwable;
 use Tollwerk\TwBase\Media\Command\MediaStatusCommand;
 use Tollwerk\TwBase\Media\Command\SubmitMediaCommand;
+use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\MediaRepository;
 use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Media\Message\ProcessMedium;
 use Tollwerk\TwBase\Media\MessageHandler\ProcessMediumHandler;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -437,6 +440,53 @@ final class MediaTest extends FunctionalTestCase
         $rows = $this->rows();
         self::assertCount(2, $rows);
         self::assertStringContainsString('"widths":[200,400]', $this->field('spec', 1));
+    }
+
+    /**
+     * Without the connection, a page shows a finished result that came with the content of another instance, and
+     * neither a missing nor an incomplete one is queued
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function finishedResultsAreShownWithoutTheConnection(): void
+    {
+        $file = $this->add('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
+        $sha256 = (string) hash_file('sha256', $this->path($file));
+        $vector = ['file' => 'optimized.svg', 'format' => 'svg', 'bytes' => 6];
+        $repository = $this->get(MediaRepository::class);
+        $repository->update((int) $this->field('uid', 0), [
+            'state' => 'done',
+            'sha256' => $sha256,
+            'recipe' => self::RECIPE,
+            'result' => json_encode(['vector' => $vector], JSON_THROW_ON_ERROR),
+        ]);
+        $folder = Environment::getPublicPath() . '/media/' . substr($sha256, 0, 2) . '/' . $sha256 . '/' . self::RECIPE;
+        GeneralUtility::mkdir_deep($folder);
+        file_put_contents($folder . '/optimized.svg', '<svg/>');
+
+        $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive(
+            (array) ($GLOBALS['TYPO3_CONF_VARS'] ?? []),
+            ['EXTCONF' => ['tw_base' => ['leanMedia' => ['url' => '']]]],
+        );
+        $media = new MediaService(
+            new MediaConfiguration(),
+            $repository,
+            $this->get(MessageBusInterface::class),
+            $this->get(CacheManager::class),
+        );
+        $request = $media->defaultRequest();
+        self::assertStringEndsWith('/optimized.svg', (string) $media->result($file, $request)?->url('optimized.svg'));
+        self::assertNull($media->result($file, $media->request('default', null, [200])));
+        self::assertFalse($media->submit($file, $media->request('default', null, [200])));
+        self::assertCount(1, $this->rows());
+
+        unlink($folder . '/optimized.svg');
+        self::assertNull($media->result($file, $request));
+        self::assertSame('done', $this->field('state', 0));
+        self::assertSame(1, $this->messages());
     }
 
     /**
