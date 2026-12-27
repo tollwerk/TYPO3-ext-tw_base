@@ -15,9 +15,7 @@ declare(strict_types=1);
 
 namespace Tollwerk\TwBase\Media\Hook;
 
-use Doctrine\DBAL\Exception as DatabaseException;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
-use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\Page\PageRegister;
 
 /**
@@ -39,10 +37,9 @@ final readonly class OpenChangedPages
     /**
      * Constructor
      *
-     * @param MediaConfiguration $configuration Settings
-     * @param PageRegister       $register      Pages
+     * @param PageRegister $register Pages
      */
-    public function __construct(private MediaConfiguration $configuration, private PageRegister $register) {}
+    public function __construct(private PageRegister $register) {}
 
     /**
      * Open the pages with the tags of a changed record
@@ -52,13 +49,11 @@ final readonly class OpenChangedPages
      * @param array<string, mixed> $parameters Parameters of the hook "clearCachePostProc"
      *
      * @return void
-     *
-     * @throws DatabaseException If the database fails
      */
     public function open(array $parameters): void
     {
         $tags = $parameters['tags'] ?? null;
-        if (!\is_array($tags) || ($tags === []) || !$this->configuration->isEnabled()) {
+        if (!\is_array($tags) || ($tags === [])) {
             return;
         }
 

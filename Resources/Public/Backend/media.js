@@ -19,7 +19,10 @@ let timer = 0;
  */
 const update = async () => {
     try {
-        const response = await fetch(window.location.href, { credentials: 'same-origin' });
+        // Without a visit of the user, the session must end in its time
+        const address = new URL(window.location.href);
+        address.searchParams.set('skipSessionUpdate', '1');
+        const response = await fetch(address, { credentials: 'same-origin' });
         const page = new DOMParser().parseFromString(response.ok ? await response.text() : '', 'text/html');
         const parts = page.querySelectorAll('[data-tw-base-media-part]');
         root.querySelectorAll('[data-tw-base-media-part]').forEach((part, index) => {
@@ -35,8 +38,17 @@ const update = async () => {
 
 if (root !== null) {
     const button = root.querySelector('[data-tw-base-media-pause]');
+    // The next update waits for the answer to the last one, and a hidden tab needs none
     const start = () => {
-        timer = window.setInterval(update, interval);
+        const current = window.setTimeout(async () => {
+            if (!document.hidden) {
+                await update();
+            }
+            if (timer === current) {
+                start();
+            }
+        }, interval);
+        timer = current;
     };
     button.hidden = false;
     button.addEventListener('click', () => {
@@ -45,7 +57,7 @@ if (root !== null) {
             start();
             update();
         } else {
-            window.clearInterval(timer);
+            window.clearTimeout(timer);
             timer = 0;
         }
         button.textContent = paused ? button.dataset.twBaseMediaPause : button.dataset.twBaseMediaResume;

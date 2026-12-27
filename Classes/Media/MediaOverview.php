@@ -98,6 +98,20 @@ final readonly class MediaOverview
     }
 
     /**
+     * Addresses of pages that could not be rendered
+     *
+     * @param integer $number Most addresses
+     *
+     * @return list<string>
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function failedPages(int $number): array
+    {
+        return $this->pages->failed($number);
+    }
+
+    /**
      * What is wrong with lean-media
      *
      * @return string Message, or an empty string if it answers and every tool passes

@@ -26,16 +26,19 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Process\Process;
 use Throwable;
 use Tollwerk\TwBase\Controller\MediaController;
+use Tollwerk\TwBase\Exception\RuntimeException;
 use Tollwerk\TwBase\Media\Command\CrawlMediaCommand;
 use Tollwerk\TwBase\Media\Command\SubmitMediaCommand;
 use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\MediaOverview;
 use Tollwerk\TwBase\Media\MediaRepository;
+use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Media\Page\PageCollector;
 use Tollwerk\TwBase\Media\Page\PageProcesses;
 use Tollwerk\TwBase\Media\Page\PageRegister;
@@ -49,6 +52,7 @@ use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Locking\LockFactory;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -112,6 +116,34 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
     private ?Closure $meanwhile = null;
 
     /**
+     * Answers in place of those of TYPO3, by address
+     *
+     * @var array<string, ResponseInterface>
+     */
+    private array $answers = [];
+
+    /**
+     * Processes the crawler has started, each as long as this command takes
+     *
+     * @var list<Process>
+     */
+    private array $processes = [];
+
+    /**
+     * Command of a process
+     *
+     * @var list<string>
+     */
+    private array $command = ['true'];
+
+    /**
+     * Most processes at the same time
+     *
+     * @var integer
+     */
+    private int $most = 0;
+
+    /**
      * A website with an image on the home page, which links to the legal notice and to a page that is missing
      *
      * @return void
@@ -145,6 +177,15 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
                 languageId: 0
                 base: /
                 locale: en_US.UTF-8
+            routeEnhancers:
+              Confirmation:
+                type: Simple
+                limitToPages: [2]
+                routePath: '/confirm/{key}'
+                aspects:
+                  key:
+                    type: StaticValueMapper
+                    map: {secret: secret}
             YAML);
         file_put_contents($sites . '/setup.typoscript', implode("\n", [
             'page = PAGE',
@@ -188,9 +229,19 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
             ($this->meanwhile)($url);
         }
 
-        new PageCollector($this->get(PageRegister::class), $this)->collect($uid);
-        $process = new Process(['true']);
+        // What a process of its own would not know from the page before
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+        try {
+            new PageCollector($this->get(PageRegister::class), $this)->collect($uid);
+            $process = new Process($this->command);
+        } catch (RuntimeException $exception) {
+            $process = new Process(['sh', '-c', 'echo "$1" >&2; exit 1', 'sh', $exception->getMessage()]);
+        }
+
         $process->start();
+        $this->processes[] = $process;
+        $running = array_filter($this->processes, static fn(Process $other): bool => $other->isRunning());
+        $this->most = max($this->most, \count($running));
 
         return $process;
     }
@@ -207,7 +258,7 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
     #[Override]
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return $this->get(Application::class)->handle(
+        return $this->answers[(string) $request->getUri()] ?? $this->get(Application::class)->handle(
             $request->withAttribute('typo3.testing.context', new InternalRequestContext()),
         );
     }
@@ -253,17 +304,220 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
     #[Test]
     public function changesOpenTheirPages(): void
     {
+        $this->answers['https://example.org/sitemap.xml'] = self::sitemap();
         $this->crawl();
-        $user = $this->setUpBackendUser(1);
-        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($user);
-        $handler = $this->get(DataHandler::class);
-        $handler->start(['tt_content' => ['NEW1' => ['pid' => 2, 'header' => 'Imprint']]], []);
-        $handler->process_datamap();
-        self::assertSame([], $handler->errorLog);
+        $this->change(['tt_content' => ['NEW1' => ['pid' => 2, 'header' => 'Imprint']]]);
 
         $this->crawl();
-        self::assertContains('https://example.org/legal-notice', $this->rendered);
-        self::assertNotContains('https://example.org/', $this->rendered);
+        self::assertSame(['https://example.org/legal-notice', 'https://example.org/sitemap.xml'], $this->sorted());
+    }
+
+    /**
+     * A page an editor hides and shows again is checked again, also if only the sitemap or a visit names it
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function aPageShownAgainIsChecked(): void
+    {
+        $url = 'https://example.org/legal-notice';
+        $this->crawl();
+        $this->change(['pages' => [2 => ['hidden' => 1]]]);
+        $this->crawl();
+        self::assertContains($url, $this->rendered);
+        self::assertSame(1, $this->get(MediaOverview::class)->pages()['checked']);
+
+        $this->change(['pages' => [2 => ['hidden' => 0]]]);
+        $this->crawl();
+        self::assertContains($url, $this->rendered);
+        self::assertSame(2, $this->get(MediaOverview::class)->pages()['checked']);
+
+        $register = $this->get(PageRegister::class);
+        $this->pages(['state' => 'gone']);
+        $register->add($url);
+        self::assertSame([], $register->due());
+        $register->add($url, true);
+        self::assertSame($url, $register->page($register->due()[0] ?? 0)['url'] ?? '');
+
+        $this->pages(['state' => 'gone']);
+        $this->executeFrontendSubRequest(new InternalRequest($url));
+        self::assertCount(1, $register->due());
+    }
+
+    /**
+     * A page that fails is named in the module and in the log, and a change or an hour opens it again
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function aPageThatFailsIsCheckedAgain(): void
+    {
+        $url = 'https://example.org/legal-notice';
+        $this->crawl();
+        $register = $this->get(PageRegister::class);
+        $register->open(['pageId_2']);
+        $this->answers[$url] = new Response(503);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with(self::anything(), [
+            'url' => $url,
+            'error' => 'The page answers with status 503',
+        ]);
+        $this->crawl($logger);
+        self::assertSame(1, $register->counts()['failed']);
+        self::assertSame([], $register->due());
+        self::assertStringContainsString('<li>' . $url . '</li>', $this->module());
+
+        $register->open(['pageId_2']);
+        self::assertCount(1, $register->due());
+        $this->crawl();
+        self::assertSame([$url], $this->rendered);
+
+        $this->pages(['checked' => time() - 4000]);
+        self::assertCount(1, $register->due());
+
+        // A change while the page fails keeps it open
+        $this->meanwhile = static function () use ($register): void {
+            $register->open(['pageId_2']);
+        };
+        $this->crawl();
+        self::assertSame(1, $register->counts()['open']);
+    }
+
+    /**
+     * A replaced file opens the pages that show it
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function aReplacedFileOpensItsPages(): void
+    {
+        $this->crawl();
+        $file = $this->get(StorageRepository::class)->findByUid(1)?->getFile('/photo.png');
+        self::assertInstanceOf(File::class, $file);
+        $this->get(MediaService::class)->forget($file, false);
+
+        $this->crawl();
+        self::assertSame(['https://example.org/', 'https://example.org/legal-notice'], $this->sorted());
+    }
+
+    /**
+     * Every page is due after a day; without a check for two days the pages count as open, and an address without a
+     * page goes with its tags
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function pagesAreCheckedEveryDay(): void
+    {
+        $this->crawl();
+        $register = $this->get(PageRegister::class);
+        $this->pages(['checked' => time() - 90000]);
+        self::assertCount(4, $register->due());
+        self::assertSame(0, $register->counts()['open']);
+        $this->pages(['checked' => time() - 180000]);
+        self::assertSame(2, $register->counts()['open']);
+
+        $register->save($register->due()[2], 0, 'gone', ['orphan']);
+        $this->pages(['checked' => time() - 180000]);
+        $register->clean();
+        // The sitemap and the missing page show none either
+        self::assertSame(1, $this->rows(PageRegister::TABLE));
+        self::assertSame(0, $this->get(ConnectionPool::class)->getConnectionForTable(PageRegister::TAGS)
+            ->count('*', PageRegister::TAGS, ['tag' => 'orphan']));
+    }
+
+    /**
+     * Without lean-media, as on live, neither the crawler nor a change touches the register
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function withoutLeanMediaNothingHappens(): void
+    {
+        $this->crawl();
+        $this->configure(['url' => '']);
+        $register = new PageRegister(
+            $this->get(ConnectionPool::class),
+            new MediaConfiguration(),
+            new NullLogger(),
+        );
+        $register->open(['pageId_2']);
+        self::assertSame(0, $this->get(ConnectionPool::class)->getConnectionForTable(PageRegister::TABLE)
+            ->count('*', PageRegister::TABLE, ['state' => 'open']));
+
+        $this->get(ConnectionPool::class)->getConnectionForTable(PageRegister::TABLE)->truncate(PageRegister::TABLE);
+        $this->crawl();
+        self::assertSame([], $this->rendered);
+        self::assertSame(0, $this->rows(PageRegister::TABLE));
+    }
+
+    /**
+     * A failure of the register never keeps an editor from saving
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function aChangeWithoutTheTablesIsLogged(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable(PageRegister::TAGS)
+            ->executeStatement('DROP TABLE ' . PageRegister::TAGS);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error');
+        new PageRegister($this->get(ConnectionPool::class), new MediaConfiguration(), $logger)->open(['pageId_2']);
+    }
+
+    /**
+     * Two pages are rendered at the same time, or as many as the option says, and a second crawler ends at once
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function fewPagesAtTheSameTime(): void
+    {
+        $this->command = ['sleep', '0.3'];
+        $this->answers['https://example.org/sitemap.xml'] = self::sitemap();
+        $second = null;
+        $this->meanwhile = function () use (&$second): void {
+            $this->meanwhile = null;
+            $second = $this->crawler();
+        };
+        $this->crawl();
+        self::assertSame(2, $this->most);
+        self::assertStringContainsString('Another crawler is at work', (string) $second);
+
+        $this->most = 0;
+        $this->pages(['state' => 'open']);
+        $this->crawler(['--parallel' => '1']);
+        self::assertSame(1, $this->most);
+    }
+
+    /**
+     * A redirect leads to its target
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function redirectsAreFollowed(): void
+    {
+        $this->answers['https://example.org/missing'] = new Response(301, ['Location' => '/moved']);
+        $this->crawl();
+        self::assertContains('https://example.org/moved', $this->rendered);
     }
 
     /**
@@ -311,12 +565,12 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
     public function anotherVersionChecksEveryPage(): void
     {
         $this->crawl();
-        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive(
-            \is_array($configuration) ? $configuration : [],
-            ['EXTCONF' => ['tw_base' => ['leanMedia' => ['build' => 'next']]]],
+        $this->configure(['build' => 'next']);
+        $register = new PageRegister(
+            $this->get(ConnectionPool::class),
+            new MediaConfiguration(),
+            new NullLogger(),
         );
-        $register = new PageRegister($this->get(ConnectionPool::class), new MediaConfiguration());
 
         self::assertCount(4, $register->due());
         self::assertSame(2, $register->counts()['open']);
@@ -337,6 +591,10 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
         $this->executeFrontendSubRequest(
             new InternalRequest('https://example.org/legal-notice?key=secret&cHash=' . $hash),
         );
+        $confirmation = $this->executeFrontendSubRequest(
+            new InternalRequest('https://example.org/legal-notice/confirm/secret'),
+        );
+        self::assertSame(200, $confirmation->getStatusCode());
         $register = $this->get(PageRegister::class);
 
         self::assertCount(1, $register->due());
@@ -398,24 +656,112 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
     }
 
     /**
-     * Run the crawler
+     * Run the crawler and note what it renders
+     *
+     * @param LoggerInterface|null $logger Log
      *
      * @return void
      *
      * @throws Throwable If the instance of TYPO3 fails
      */
-    private function crawl(): void
+    private function crawl(?LoggerInterface $logger = null): void
     {
         $this->rendered = [];
+        $this->crawler([], $logger);
+    }
+
+    /**
+     * Run the crawler with options
+     *
+     * @param array<string, string> $options Options
+     * @param LoggerInterface|null  $logger  Log
+     *
+     * @return string Output
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    private function crawler(array $options = [], ?LoggerInterface $logger = null): string
+    {
         $command = new CommandTester(new CrawlMediaCommand(
             new MediaConfiguration(),
             $this->get(PageRegister::class),
             $this,
             $this->get(SiteFinder::class),
             $this->get(LockFactory::class),
-            new NullLogger(),
+            $logger ?? new NullLogger(),
         ));
-        self::assertSame(0, $command->execute([]));
+        self::assertSame(0, $command->execute($options));
+        // Its processes leave no request behind
+        unset($GLOBALS['TYPO3_REQUEST']);
+
+        return $command->getDisplay();
+    }
+
+    /**
+     * Change records as an editor
+     *
+     * @param array<string, array<integer|string, array<string, integer|string>>> $data Records
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    private function change(array $data): void
+    {
+        $user = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($user);
+        $handler = $this->get(DataHandler::class);
+        $handler->start($data, []);
+        $handler->process_datamap();
+        self::assertSame([], $handler->errorLog);
+    }
+
+    /**
+     * Change every page of the register
+     *
+     * @param array<string, integer|string> $fields Fields
+     *
+     * @return void
+     *
+     * @throws Throwable If the database fails
+     */
+    private function pages(array $fields): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable(PageRegister::TABLE);
+        $connection->update(PageRegister::TABLE, $fields, ['url' => 'https://example.org/legal-notice']);
+        if (!isset($fields['checked'])) {
+            return;
+        }
+
+        $connection->update(PageRegister::TABLE, $fields, []);
+    }
+
+    /**
+     * Change the connection to lean-media
+     *
+     * @param array<string, string> $settings Settings
+     *
+     * @return void
+     */
+    private function configure(array $settings): void
+    {
+        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive(
+            \is_array($configuration) ? $configuration : [],
+            ['EXTCONF' => ['tw_base' => ['leanMedia' => $settings]]],
+        );
+    }
+
+    /**
+     * A sitemap with the legal notice
+     *
+     * @return ResponseInterface
+     */
+    private static function sitemap(): ResponseInterface
+    {
+        return new Response(200, ['Content-Type' => 'application/xml'], '<?xml version="1.0"?>'
+            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            . '<url><loc>https://example.org/legal-notice</loc></url></urlset>');
     }
 
     /**

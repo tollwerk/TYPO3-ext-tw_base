@@ -18,6 +18,7 @@ namespace Tollwerk\TwBase\Tests\Unit\Media;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Exception as MockException;
+use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Tollwerk\TwBase\Media\MediaConfiguration;
@@ -94,7 +95,7 @@ final class MediaServiceTest extends UnitTestCase
             new MediaRepository(self::createStub(ConnectionPool::class)),
             self::createStub(MessageBusInterface::class),
             self::createStub(CacheManager::class),
-            new PageRegister(self::createStub(ConnectionPool::class), new MediaConfiguration()),
+            new PageRegister(self::createStub(ConnectionPool::class), new MediaConfiguration(), new NullLogger()),
         );
 
         self::assertTrue($media->accepts($this->file(true)));
@@ -123,7 +124,7 @@ final class MediaServiceTest extends UnitTestCase
                 new MediaRepository(self::createStub(ConnectionPool::class)),
                 self::createStub(MessageBusInterface::class),
                 self::createStub(CacheManager::class),
-                new PageRegister(self::createStub(ConnectionPool::class), new MediaConfiguration()),
+                new PageRegister(self::createStub(ConnectionPool::class), new MediaConfiguration(), new NullLogger()),
             );
         };
 

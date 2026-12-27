@@ -9,11 +9,12 @@
         <f:then>
             <f:asset.module identifier="@tollwerk/tw-base/Backend/media.js" />
             <div data-tw-base-media>
+                <button type="button" class="btn btn-default" data-tw-base-media-pause="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:pause')}" data-tw-base-media-resume="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:resume')}" hidden><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:pause" /></button>
                 <div role="status" data-tw-base-media-part>
                     <f:be.infobox title="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:status.{status}')}" state="{severity}">
                         <f:if condition="{status} == 'problem'">
                             <f:then>{problem}</f:then>
-                            <f:else><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:status.{status}.description" arguments="{0: media.open}" /></f:else>
+                            <f:else><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:status.{status}.description" /></f:else>
                         </f:if>
                     </f:be.infobox>
                 </div>
@@ -50,6 +51,10 @@
                             <tr><th scope="row"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:failed" /></th><td>{pages.failed}</td></tr>
                         </table>
                     </section>
+                    <f:if condition="{failedPages}">
+                        <h2><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:failures.pages" /></h2>
+                        <ul><f:for each="{failedPages}" as="url"><li>{url}</li></f:for></ul>
+                    </f:if>
                     <f:if condition="{failed}">
                         <h2><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:failures" /></h2>
                         <table class="table table-striped">
@@ -65,7 +70,6 @@
                         </table>
                     </f:if>
                 </div>
-                <button type="button" class="btn btn-default" data-tw-base-media-pause="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:pause')}" data-tw-base-media-resume="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:resume')}" hidden><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:pause" /></button>
             </div>
         </f:then>
     </f:if>

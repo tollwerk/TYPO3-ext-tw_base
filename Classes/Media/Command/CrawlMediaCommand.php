@@ -137,6 +137,11 @@ final class CrawlMediaCommand extends Command
             $number = $this->crawl(max(1, is_numeric($parallel) ? (int) $parallel : 1));
             if ($number > 0) {
                 $output->writeln(\sprintf('%d pages checked', $number));
+                if ($this->register->isFull()) {
+                    $this->logger->warning('The crawler knows {number} pages and takes no more', [
+                        'number' => PageRegister::MAX_PAGES,
+                    ]);
+                }
             }
         } finally {
             $lock->release();
@@ -189,11 +194,19 @@ final class CrawlMediaCommand extends Command
                 while (($due !== []) && (\count($running) < $parallel)) {
                     $uid = array_shift($due);
                     $seen[$uid] = true;
-                    $running[$uid] = $this->processes->start($uid);
+                    // Before the process reads it: a change after a failure must not count as checked
+                    $page = $this->register->page($uid);
+                    $running[$uid] = [$this->processes->start($uid), $page];
                 }
 
                 usleep(self::PAUSE);
-                $running = array_filter($running, $this->isRunning(...), ARRAY_FILTER_USE_BOTH);
+                foreach ($running as $uid => [$process, $page]) {
+                    if ($this->isRunning($process, $uid, $page)) {
+                        continue;
+                    }
+
+                    unset($running[$uid]);
+                }
             }
 
             $more = array_diff($this->register->due(), array_keys($seen)) !== [];
@@ -205,15 +218,16 @@ final class CrawlMediaCommand extends Command
     /**
      * Whether a process still runs; a page whose process fails is marked
      *
-     * @param Process $process Process
-     * @param integer $uid     Identifier of its page
+     * @param Process                                    $process Process
+     * @param integer                                    $uid     Identifier of its page
+     * @param array{url: string, revision: integer}|null $page    Page before the process started
      *
      * @return boolean
      *
      * @throws DatabaseException     If the database fails
      * @throws ProcessLogicException Never, the process has started
      */
-    private function isRunning(Process $process, int $uid): bool
+    private function isRunning(Process $process, int $uid, ?array $page): bool
     {
         try {
             $process->checkTimeout();
@@ -228,8 +242,7 @@ final class CrawlMediaCommand extends Command
             $failed = true;
         }
 
-        $page = $failed ? $this->register->page($uid) : null;
-        if ($page !== null) {
+        if ($failed && ($page !== null)) {
             $this->register->save($uid, $page['revision'], 'failed');
             $this->logger->error('The media of {url} cannot be collected: {error}', [
                 'url' => $page['url'],

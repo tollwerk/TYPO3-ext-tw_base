@@ -18,8 +18,8 @@ namespace Tollwerk\TwBase\Media\Page;
 use Doctrine\DBAL\Exception as DatabaseException;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Tollwerk\TwBase\Exception\RuntimeException;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
@@ -63,7 +63,7 @@ final readonly class PageCollector
      *
      * @throws DatabaseException        If the database fails
      * @throws InvalidArgumentException If the address is none
-     * @throws RuntimeException         If the page cannot be read
+     * @throws RuntimeException         If the page answers with an error of the server
      */
     public function collect(int $uid): void
     {
@@ -76,7 +76,12 @@ final readonly class PageCollector
         $collection = new PageCollection();
         $response = $this->frontend->handle(self::request($uri, $collection));
         $status = $response->getStatusCode();
+        if ($status >= 500) {
+            throw new RuntimeException(\sprintf('The page answers with status %d', $status), 1798362001);
+        }
+
         $links = [];
+        $isSitemap = false;
         if ($status === 200) {
             $body = (string) $response->getBody();
             $isSitemap = preg_match('/<(urlset|sitemapindex)[\s>]/', $body) === 1;
@@ -91,14 +96,11 @@ final readonly class PageCollector
         }
 
         foreach ($links as $link) {
-            $this->register->add($link);
+            // A sitemap names visible pages alone
+            $this->register->add($link, $isSitemap);
         }
 
-        $state = match (true) {
-            $status >= 500 => 'failed',
-            $status === 200 => 'checked',
-            default => 'gone',
-        };
+        $state = ($status === 200) ? 'checked' : 'gone';
         $this->register->save($uid, $page['revision'], $state, $collection->tags);
     }
 

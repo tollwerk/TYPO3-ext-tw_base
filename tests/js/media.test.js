@@ -49,6 +49,24 @@ describe('module of the media', () => {
         expect(parts()[1].textContent).toBe('4');
     });
 
+    it('waits for an answer, rests in a hidden tab and lets the session end', async () => {
+        let answer;
+        fetch.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+        await vi.advanceTimersByTimeAsync(40000);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(String(fetch.mock.calls[0][0])).toContain('skipSessionUpdate=1');
+
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        answer({ ok: false });
+        await vi.advanceTimersByTimeAsync(30000);
+        expect(fetch).toHaveBeenCalledTimes(1);
+
+        hidden.mockReturnValue(false);
+        await vi.advanceTimersByTimeAsync(10000);
+        expect(fetch).toHaveBeenCalledTimes(2);
+        hidden.mockRestore();
+    });
+
     it('keeps the state when an update fails', async () => {
         fetch.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce({ ok: false });
         await vi.advanceTimersByTimeAsync(20000);

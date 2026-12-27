@@ -37,7 +37,7 @@ use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 final readonly class MediaController
 {
     /**
-     * Most failed media in the list
+     * Most failed media and most failed pages in the lists
      *
      * @var integer
      */
@@ -99,6 +99,7 @@ final readonly class MediaController
                 'remaining' => ($minutes === null) ? null : [intdiv($minutes, 60), $minutes % 60],
                 'latest' => $this->overview->latest('done', self::DONE),
                 'failed' => $this->overview->latest('failed', self::FAILED),
+                'failedPages' => $this->overview->failedPages(self::FAILED),
             ]);
         }
 

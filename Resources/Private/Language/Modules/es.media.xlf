@@ -27,6 +27,10 @@
                 <source>Failed media</source>
                 <target state="translated">Medios fallidos</target>
             </trans-unit>
+            <trans-unit id="failures.pages" resname="failures.pages">
+                <source>Failed pages</source>
+                <target state="translated">Páginas fallidas</target>
+            </trans-unit>
             <trans-unit id="file" resname="file">
                 <source>File</source>
                 <target state="translated">Archivo</target>
@@ -108,8 +112,8 @@
                 <target state="translated">lean-media está trabajando</target>
             </trans-unit>
             <trans-unit id="status.working.description" resname="status.working.description">
-                <source>%1$d media are waiting or in progress.</source>
-                <target state="translated">%1$d medios esperan o están en proceso.</target>
+                <source>Media are waiting or in progress.</source>
+                <target state="translated">Hay medios en espera o en proceso.</target>
             </trans-unit>
             <trans-unit id="time" resname="time">
                 <source>Time</source>

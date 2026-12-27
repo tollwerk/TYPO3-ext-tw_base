@@ -21,6 +21,9 @@
             <trans-unit id="failures" resname="failures">
                 <source>Failed media</source>
             </trans-unit>
+            <trans-unit id="failures.pages" resname="failures.pages">
+                <source>Failed pages</source>
+            </trans-unit>
             <trans-unit id="file" resname="file">
                 <source>File</source>
             </trans-unit>
@@ -82,7 +85,7 @@
                 <source>lean-media is at work</source>
             </trans-unit>
             <trans-unit id="status.working.description" resname="status.working.description">
-                <source>%1$d media are waiting or in progress.</source>
+                <source>Media are waiting or in progress.</source>
             </trans-unit>
             <trans-unit id="time" resname="time">
                 <source>Time</source>

@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Tollwerk\TwBase\Media\EventListener;
 
+use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use Tollwerk\TwBase\Media\MediaConfiguration;
@@ -23,7 +24,6 @@ use Tollwerk\TwBase\Media\Page\PageRegister;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Cache\CacheDataCollector;
 use TYPO3\CMS\Core\Cache\CacheTag;
-use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Frontend\Event\AfterCacheableContentIsGeneratedEvent;
 use TYPO3\CMS\Frontend\Page\PageInformation;
@@ -64,6 +64,8 @@ final readonly class RememberPage
      * @param AfterCacheableContentIsGeneratedEvent $event Event
      *
      * @return void
+     *
+     * @throws InvalidArgumentException Never, the parts of the address are valid
      */
     #[AsEventListener('tw-base/media-page')]
     public function __invoke(AfterCacheableContentIsGeneratedEvent $event): void
@@ -92,13 +94,13 @@ final readonly class RememberPage
             return;
         }
 
+        // Without parameters, which may name a person; the log gets no more than the register
+        $url = (string) $request->getUri()->withUserInfo('')->withFragment('')->withQuery('');
         try {
-            $uri = new Uri((string) $request->getUri());
-            $uri = $uri->withUserInfo('')->withFragment('')->withQuery('');
-            $this->register->add((string) $uri);
+            $this->register->add($url, true);
         } catch (Throwable $exception) {
             $this->logger->error('The crawler does not learn about {url}: {error}', [
-                'url' => (string) $request->getUri(),
+                'url' => $url,
                 'error' => $exception->getMessage(),
             ]);
         }
