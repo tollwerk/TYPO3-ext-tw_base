@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+## 14.1.0 - 2026-12-27
+
 ### Hinzugefügt
 
 - `base:picture.whole` und `WholePicture` liefern die Adresse des ganzen Bildes in der größten Breite, ohne Metadaten und nie die des Originals, etwa für strukturierte Daten; ein GIF kann XMP behalten.
