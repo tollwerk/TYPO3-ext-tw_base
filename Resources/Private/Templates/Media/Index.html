@@ -1,0 +1,73 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:layout name="Module" />
+<f:section name="Content">
+    <h1><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:title" /></h1>
+    <f:if condition="{enabled}">
+        <f:else>
+            <f:be.infobox state="-1"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:off" /></f:be.infobox>
+        </f:else>
+        <f:then>
+            <f:asset.module identifier="@tollwerk/tw-base/Backend/media.js" />
+            <div data-tw-base-media>
+                <div role="status" data-tw-base-media-part>
+                    <f:be.infobox title="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:status.{status}')}" state="{severity}">
+                        <f:if condition="{status} == 'problem'">
+                            <f:then>{problem}</f:then>
+                            <f:else><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:status.{status}.description" arguments="{0: media.open}" /></f:else>
+                        </f:if>
+                    </f:be.infobox>
+                </div>
+                <div data-tw-base-media-part>
+                    <f:if condition="{media.open}">
+                        <p>
+                            <f:if condition="{remaining}">
+                                <f:then><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:remaining" arguments="{remaining}" /></f:then>
+                                <f:else><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:remaining.unknown" /></f:else>
+                            </f:if>
+                        </p>
+                    </f:if>
+                    <section>
+                        <h2 id="media-media"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:media" /></h2>
+                        <p>
+                            <progress value="{media.done}" max="{f:if(condition: mediaTotal, then: mediaTotal, else: 1)}" aria-labelledby="media-media"></progress>
+                            <f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:progress" arguments="{0: media.done, 1: mediaTotal}" />
+                        </p>
+                        <table class="table table-sm w-auto">
+                            <tr><th scope="row"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:done" /></th><td>{media.done}</td></tr>
+                            <tr><th scope="row"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:open" /></th><td>{media.open}</td></tr>
+                            <tr><th scope="row"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:failed" /></th><td>{media.failed}</td></tr>
+                        </table>
+                    </section>
+                    <section>
+                        <h2 id="media-pages"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:pages" /></h2>
+                        <p>
+                            <progress value="{pages.checked}" max="{f:if(condition: pagesTotal, then: pagesTotal, else: 1)}" aria-labelledby="media-pages"></progress>
+                            <f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:progress" arguments="{0: pages.checked, 1: pagesTotal}" />
+                        </p>
+                        <table class="table table-sm w-auto">
+                            <tr><th scope="row"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:checked" /></th><td>{pages.checked}</td></tr>
+                            <tr><th scope="row"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:unchecked" /></th><td>{pages.open}</td></tr>
+                            <tr><th scope="row"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:failed" /></th><td>{pages.failed}</td></tr>
+                        </table>
+                    </section>
+                    <f:if condition="{failed}">
+                        <h2><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:failures" /></h2>
+                        <table class="table table-striped">
+                            <thead><tr><th scope="col"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:file" /></th><th scope="col"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:error" /></th></tr></thead>
+                            <tbody><f:for each="{failed}" as="medium"><tr><td>{medium.file}</td><td>{medium.error}</td></tr></f:for></tbody>
+                        </table>
+                    </f:if>
+                    <f:if condition="{latest}">
+                        <h2><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:latest" /></h2>
+                        <table class="table table-striped">
+                            <thead><tr><th scope="col"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:file" /></th><th scope="col"><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:time" /></th></tr></thead>
+                            <tbody><f:for each="{latest}" as="medium"><tr><td>{medium.file}</td><td><f:format.date date="{medium.time}" format="d.m.Y H:i" /></td></tr></f:for></tbody>
+                        </table>
+                    </f:if>
+                </div>
+                <button type="button" class="btn btn-default" data-tw-base-media-pause="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:pause')}" data-tw-base-media-resume="{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:resume')}" hidden><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:pause" /></button>
+            </div>
+        </f:then>
+    </f:if>
+</f:section>
+</html>

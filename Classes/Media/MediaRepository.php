@@ -122,15 +122,18 @@ final readonly class MediaRepository
     }
 
     /**
-     * Remove the failed rows, so that their files are submitted again
+     * Remove the failed rows, so that their files can be requested again
      *
-     * @return integer Number of rows removed
+     * @return list<integer> Identifiers of their files, one for each row
      *
      * @throws DatabaseException If the database fails
      */
-    public function removeFailed(): int
+    public function removeFailed(): array
     {
-        return $this->connection()->delete(self::TABLE, ['state' => 'failed']);
+        $files = $this->connection()->select(['file'], self::TABLE, ['state' => 'failed'])->fetchFirstColumn();
+        $this->connection()->delete(self::TABLE, ['state' => 'failed']);
+
+        return array_map(\intval(...), array_values(array_filter($files, is_numeric(...))));
     }
 
     /**
@@ -255,6 +258,54 @@ final readonly class MediaRepository
         }
 
         return $states;
+    }
+
+    /**
+     * Number of rows done in the last seconds, and the seconds since the first of them
+     *
+     * @param integer $seconds Seconds
+     *
+     * @return array{integer, integer} Number and seconds, both 0 without any
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function pace(int $seconds): array
+    {
+        $query = $this->connection()->createQueryBuilder();
+        $row = $query->selectLiteral('COUNT(*) AS number', 'MIN(tstamp) AS first')->from(self::TABLE)->where(
+            $query->expr()->eq('state', $query->createNamedParameter('done')),
+            $query->expr()->gte('tstamp', $query->createNamedParameter(time() - $seconds, ParameterType::INTEGER)),
+        )->executeQuery()->fetchAssociative();
+        $number = $row['number'] ?? null;
+        $first = $row['first'] ?? null;
+
+        return (is_numeric($number) && is_numeric($first)) ? [(int) $number, time() - (int) $first] : [0, 0];
+    }
+
+    /**
+     * The files of the rows that changed last in a state
+     *
+     * @param string  $state  State
+     * @param integer $number Most rows
+     *
+     * @return list<array{file: string, time: integer, error: string}>
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function latest(string $state, int $number): array
+    {
+        $query = $this->connection()->createQueryBuilder();
+        $rows = $query->select('file.identifier', 'medium.tstamp', 'medium.error')->from(self::TABLE, 'medium')
+            ->join('medium', 'sys_file', 'file', $query->expr()->eq('file.uid', 'medium.file'))
+            ->where($query->expr()->eq('medium.state', $query->createNamedParameter($state)))
+            ->orderBy('medium.tstamp', 'DESC')->addOrderBy('medium.uid', 'DESC')->setMaxResults($number)
+            ->executeQuery()->fetchAllAssociative();
+
+        return array_map(static fn(array $row): array => [
+            'file' => \is_string($row['identifier'] ?? null) ? $row['identifier'] : '',
+            'time' => is_numeric($row['tstamp'] ?? null) ? (int) $row['tstamp'] : 0,
+            'error' => \is_string($row['error'] ?? null) ? $row['error'] : '',
+        ], $rows);
     }
 
     /**

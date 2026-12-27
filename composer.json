@@ -6,6 +6,7 @@
     "require": {
         "php": "^8.5",
         "tijsverkoyen/css-to-inline-styles": "^2.4",
+        "typo3/cms-backend": "^14.3",
         "typo3/cms-core": "^14.3",
         "typo3/cms-extbase": "^14.3",
         "typo3/cms-filemetadata": "^14.3",

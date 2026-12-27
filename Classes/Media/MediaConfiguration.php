@@ -22,8 +22,10 @@ use TYPO3\CMS\Core\Core\Environment;
  *
  * The settings live in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'], because they belong to the
  * instance, not to a site: "url", the address of the service; "widths", the widths prepared for a file when it is
- * added; "preview", the switch for a preview of images. Without an address the connection is off, and images come
- * from the image processing of TYPO3 alone. The produced files lie in the folder "media" of the public folder.
+ * added; "preview", the switch for a preview of images; "build", the version of the website. A new version lets the
+ * crawler check every page again, as templates may ask for other widths. Without an address the connection is off,
+ * and images come from the image processing of TYPO3 alone. The produced files lie in the folder "media" of the
+ * public folder.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -77,6 +79,13 @@ final readonly class MediaConfiguration
     public ?float $target;
 
     /**
+     * Version of the website, such as the commit of its image
+     *
+     * @var string
+     */
+    public string $build;
+
+    /**
      * Constructor
      */
     public function __construct()
@@ -94,6 +103,18 @@ final readonly class MediaConfiguration
         $this->preview = (bool) ($settings['preview'] ?? true);
         $target = $settings['target'] ?? null;
         $this->target = \is_numeric($target) && ($target > 0) && ($target <= 100) ? (float) $target : null;
+        $build = $settings['build'] ?? '';
+        $this->build = \is_scalar($build) ? (string) $build : '';
+    }
+
+    /**
+     * Version of everything that decides which media a page needs: the website and the settings
+     *
+     * @return string Hash
+     */
+    public function version(): string
+    {
+        return sha1(serialize([$this->build, $this->widths, $this->preview, $this->target]));
     }
 
     /**

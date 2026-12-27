@@ -22,6 +22,7 @@ use Symfony\Component\Messenger\Exception\ExceptionInterface as MessengerExcepti
 use Symfony\Component\Messenger\MessageBusInterface;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use Tollwerk\TwBase\Media\Message\ProcessMedium;
+use Tollwerk\TwBase\Media\Page\PageRegister;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheGroupException;
 use TYPO3\CMS\Core\Resource\File;
@@ -83,12 +84,14 @@ final readonly class MediaService
      * @param MediaRepository     $repository    Results
      * @param MessageBusInterface $bus           Queue
      * @param CacheManager        $caches        Caches
+     * @param PageRegister        $pages         Pages the crawler checks
      */
     public function __construct(
         private MediaConfiguration $configuration,
         private MediaRepository $repository,
         private MessageBusInterface $bus,
         private CacheManager $caches,
+        private PageRegister $pages,
     ) {}
 
     /**
@@ -205,6 +208,8 @@ final readonly class MediaService
             $this->remove(MediaResult::directory($this->configuration, $sha256, $recipe));
         }
 
+        // Another content needs its own results for every crop and width of the pages
+        $this->pages->open([self::TAG . $file->getUid()]);
         $this->refresh($file->getUid());
     }
 

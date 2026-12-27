@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use Tollwerk\TwBase\Media\Hook\OpenChangedPages;
 use Tollwerk\TwBase\Media\Message\ProcessMedium;
 
 if (!defined('TYPO3')) {
@@ -39,6 +40,10 @@ if (is_array($configuration)) {
             'textfile_ext' => $extended('textfile_ext', 'vtt'),
             'FileInfo' => ['fileExtensionToMimeType' => ['m3u8' => 'application/x-mpegurl', 'm4a' => 'audio/mp4']],
         ],
+        // The crawler of the media checks the pages again that show a changed record
+        'SC_OPTIONS' => ['t3lib/class.t3lib_tcemain.php' => ['clearCachePostProc' => [
+            'tw_base' => OpenChangedPages::class . '->open',
+        ]]],
         // The layout "TwBase" for mails, see Tollwerk\TwBase\Mail\Mailer. The key is a number, as TYPO3 sorts the
         // paths by their numbers and appends those of a site with the next one; the core has 0 and 10
         'MAIL' => is_array($mail['layoutRootPaths'] ?? null)

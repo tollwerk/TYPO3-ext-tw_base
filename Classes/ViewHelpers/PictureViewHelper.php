@@ -21,6 +21,7 @@ use RuntimeException;
 use Tollwerk\TwBase\Exception\ViewHelperException;
 use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\MediaService;
+use Tollwerk\TwBase\Media\Page\PageCollection;
 use Tollwerk\TwBase\Picture\Breakpoint;
 use Tollwerk\TwBase\Picture\OptimizedPicture;
 use Tollwerk\TwBase\Picture\PictureSources;
@@ -219,7 +220,9 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     private function sources(FileInterface $file, FileInterface $image, Breakpoint $breakpoint): ?PictureSources
     {
         return (($file instanceof File) ? $this->optimized->sources($file, $image, $breakpoint) : null)
-            ?? $this->processed->sources($image, $breakpoint, $this->string('formats'));
+            ?? ((PageCollection::of($this->request()) instanceof PageCollection)
+                ? PictureSources::unseen()
+                : $this->processed->sources($image, $breakpoint, $this->string('formats')));
     }
 
     /**

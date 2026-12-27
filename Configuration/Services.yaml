@@ -20,6 +20,7 @@ services:
       - '../Classes/Media/MediaRequest.php'
       - '../Classes/Media/MediaResult.php'
       - '../Classes/Media/Message/'
+      - '../Classes/Media/Page/PageCollection.php'
       - '../Classes/Media/Preview.php'
       - '../Classes/Picture/Breakpoint.php'
       - '../Classes/Picture/PictureSources.php'
@@ -27,3 +28,7 @@ services:
   # lean-media over HTTP; tests replace it with a double
   Tollwerk\TwBase\Media\LeanMedia:
     alias: Tollwerk\TwBase\Media\LeanMediaClient
+
+  # The console of TYPO3 for each page of the crawler; tests replace it with a double
+  Tollwerk\TwBase\Media\Page\PageProcesses:
+    alias: Tollwerk\TwBase\Media\Page\ConsoleProcesses

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="fr" datatype="plaintext" original="EXT:tw_base/Resources/Private/Language/Modules/media.xlf" product-name="tw_base">
+        <header/>
+        <body>
+            <trans-unit id="checked" resname="checked">
+                <source>Checked</source>
+                <target state="translated">Vérifiées</target>
+            </trans-unit>
+            <trans-unit id="description" resname="description">
+                <source>Shows whether lean-media is at work, how many media are waiting and which pages are checked.</source>
+                <target state="translated">Indique si lean-media travaille, combien de médias attendent et quelles pages sont vérifiées.</target>
+            </trans-unit>
+            <trans-unit id="done" resname="done">
+                <source>Done</source>
+                <target state="translated">Prêts</target>
+            </trans-unit>
+            <trans-unit id="error" resname="error">
+                <source>Error</source>
+                <target state="translated">Erreur</target>
+            </trans-unit>
+            <trans-unit id="failed" resname="failed">
+                <source>Failed</source>
+                <target state="translated">En échec</target>
+            </trans-unit>
+            <trans-unit id="failures" resname="failures">
+                <source>Failed media</source>
+                <target state="translated">Médias en échec</target>
+            </trans-unit>
+            <trans-unit id="file" resname="file">
+                <source>File</source>
+                <target state="translated">Fichier</target>
+            </trans-unit>
+            <trans-unit id="latest" resname="latest">
+                <source>Done last</source>
+                <target state="translated">Derniers terminés</target>
+            </trans-unit>
+            <trans-unit id="media" resname="media">
+                <source>Media</source>
+                <target state="translated">Médias</target>
+            </trans-unit>
+            <trans-unit id="off" resname="off">
+                <source>This website has no connection to lean-media. TYPO3 processes the images itself.</source>
+                <target state="translated">Ce site web n’est pas relié à lean-media. TYPO3 traite lui-même les images.</target>
+            </trans-unit>
+            <trans-unit id="open" resname="open">
+                <source>Waiting or in progress</source>
+                <target state="translated">En attente ou en cours</target>
+            </trans-unit>
+            <trans-unit id="pages" resname="pages">
+                <source>Pages</source>
+                <target state="translated">Pages</target>
+            </trans-unit>
+            <trans-unit id="pause" resname="pause">
+                <source>Pause the updates</source>
+                <target state="translated">Suspendre l’actualisation</target>
+            </trans-unit>
+            <trans-unit id="progress" resname="progress">
+                <source>%1$d of %2$d</source>
+                <target state="translated">%1$d sur %2$d</target>
+            </trans-unit>
+            <trans-unit id="remaining" resname="remaining">
+                <source>About %1$d h %2$d min left at the pace of the last hour.</source>
+                <target state="translated">Encore environ %1$d h %2$d min au rythme de la dernière heure.</target>
+            </trans-unit>
+            <trans-unit id="remaining.unknown" resname="remaining.unknown">
+                <source>Nothing was done in the last hour, so there is no estimate.</source>
+                <target state="translated">Rien n’a été terminé pendant la dernière heure, il n’y a donc pas d’estimation.</target>
+            </trans-unit>
+            <trans-unit id="resume" resname="resume">
+                <source>Resume the updates</source>
+                <target state="translated">Reprendre l’actualisation</target>
+            </trans-unit>
+            <trans-unit id="short_description" resname="short_description">
+                <source>State of the optimized images and media</source>
+                <target state="translated">État des images et des médias optimisés</target>
+            </trans-unit>
+            <trans-unit id="status.checking" resname="status.checking">
+                <source>The pages are being checked</source>
+                <target state="translated">Vérification des pages en cours</target>
+            </trans-unit>
+            <trans-unit id="status.checking.description" resname="status.checking.description">
+                <source>Every known medium is done. Pages still to check may need further ones.</source>
+                <target state="translated">Tous les médias connus sont prêts. Les pages restant à vérifier peuvent en demander d’autres.</target>
+            </trans-unit>
+            <trans-unit id="status.failed" resname="status.failed">
+                <source>Done, with failures</source>
+                <target state="translated">Terminé, avec des erreurs</target>
+            </trans-unit>
+            <trans-unit id="status.failed.description" resname="status.failed.description">
+                <source>Nothing is waiting, but some media or pages failed.</source>
+                <target state="translated">Plus rien n’est en attente, mais certains médias ou pages ont échoué.</target>
+            </trans-unit>
+            <trans-unit id="status.problem" resname="status.problem">
+                <source>lean-media does not work</source>
+                <target state="translated">lean-media ne fonctionne pas</target>
+            </trans-unit>
+            <trans-unit id="status.ready" resname="status.ready">
+                <source>Everything is ready</source>
+                <target state="translated">Tout est prêt</target>
+            </trans-unit>
+            <trans-unit id="status.ready.description" resname="status.ready.description">
+                <source>Every page is checked and every medium is done.</source>
+                <target state="translated">Toutes les pages sont vérifiées et tous les médias sont prêts.</target>
+            </trans-unit>
+            <trans-unit id="status.working" resname="status.working">
+                <source>lean-media is at work</source>
+                <target state="translated">lean-media travaille</target>
+            </trans-unit>
+            <trans-unit id="status.working.description" resname="status.working.description">
+                <source>%1$d media are waiting or in progress.</source>
+                <target state="translated">%1$d médias sont en attente ou en cours.</target>
+            </trans-unit>
+            <trans-unit id="time" resname="time">
+                <source>Time</source>
+                <target state="translated">Heure</target>
+            </trans-unit>
+            <trans-unit id="title" resname="title">
+                <source>Media optimization</source>
+                <target state="translated">Optimisation des médias</target>
+            </trans-unit>
+            <trans-unit id="unchecked" resname="unchecked">
+                <source>To check</source>
+                <target state="translated">À vérifier</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

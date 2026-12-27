@@ -1,6 +1,6 @@
 # Datenschutz
 
-`tw_base` speichert selbst keine personenbezogenen Daten außer den Urheberangaben von Dateien. Die einzige eigene Tabelle, `tx_twbase_media`, enthält Ergebnisse der Bildoptimierung. Diese Seite nennt alle Stellen, an denen die Extension solche Daten verarbeitet, für das Verzeichnis der Verarbeitungstätigkeiten einer Website, die sie einsetzt.
+`tw_base` speichert selbst keine personenbezogenen Daten außer den Urheberangaben von Dateien. Die Tabelle `tx_twbase_media` enthält Ergebnisse der Bildoptimierung, `tx_twbase_media_page` und `tx_twbase_media_page_tag` die Adressen und Cache-Tags der Seiten, die der Crawler dafür prüft. Aus einem Besuch gelangt allein die Adresse einer Seite ohne Argumente dorthin, ohne Angaben zur Person. Diese Seite nennt alle Stellen, an denen die Extension solche Daten verarbeitet, für das Verzeichnis der Verarbeitungstätigkeiten einer Website, die sie einsetzt.
 
 ## Urheberangaben von Dateien
 

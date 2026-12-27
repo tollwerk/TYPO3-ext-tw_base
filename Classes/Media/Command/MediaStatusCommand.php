@@ -26,6 +26,7 @@ use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use Tollwerk\TwBase\Media\LeanMedia;
 use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\MediaRepository;
+use Tollwerk\TwBase\Media\Page\PageRegister;
 
 /**
  * Reports the state of lean-media and of the results, for operators and monitoring
@@ -49,11 +50,13 @@ final class MediaStatusCommand extends Command
      * @param MediaConfiguration $configuration Settings
      * @param LeanMedia          $leanMedia     lean-media
      * @param MediaRepository    $repository    Results
+     * @param PageRegister       $pages         Pages the crawler checks
      */
     public function __construct(
         private readonly MediaConfiguration $configuration,
         private readonly LeanMedia $leanMedia,
         private readonly MediaRepository $repository,
+        private readonly PageRegister $pages,
     ) {
         parent::__construct();
     }
@@ -90,6 +93,10 @@ final class MediaStatusCommand extends Command
         ksort($states);
         foreach ($states as $state => $number) {
             $output->writeln(\sprintf('%s: %d', $state, $number));
+        }
+
+        foreach ($this->pages->counts() as $state => $number) {
+            $output->writeln(\sprintf('pages %s: %d', $state, $number));
         }
 
         return ($healthy && (($states['failed'] ?? 0) === 0)) ? self::SUCCESS : self::FAILURE;

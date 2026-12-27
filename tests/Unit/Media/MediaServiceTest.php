@@ -23,6 +23,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\MediaRepository;
 use Tollwerk\TwBase\Media\MediaService;
+use Tollwerk\TwBase\Media\Page\PageRegister;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\File;
@@ -93,6 +94,7 @@ final class MediaServiceTest extends UnitTestCase
             new MediaRepository(self::createStub(ConnectionPool::class)),
             self::createStub(MessageBusInterface::class),
             self::createStub(CacheManager::class),
+            new PageRegister(self::createStub(ConnectionPool::class), new MediaConfiguration()),
         );
 
         self::assertTrue($media->accepts($this->file(true)));
@@ -121,6 +123,7 @@ final class MediaServiceTest extends UnitTestCase
                 new MediaRepository(self::createStub(ConnectionPool::class)),
                 self::createStub(MessageBusInterface::class),
                 self::createStub(CacheManager::class),
+                new PageRegister(self::createStub(ConnectionPool::class), new MediaConfiguration()),
             );
         };
 

@@ -19,8 +19,10 @@ use Override;
 use RuntimeException;
 use Tollwerk\TwBase\Exception\ViewHelperException;
 use Tollwerk\TwBase\Media\MediaService;
+use Tollwerk\TwBase\Media\Page\PageCollection;
 use Tollwerk\TwBase\Picture\Breakpoint;
 use Tollwerk\TwBase\Picture\OptimizedPicture;
+use Tollwerk\TwBase\Picture\PictureSources;
 use Tollwerk\TwBase\Picture\ProcessedPicture;
 use Tollwerk\TwBase\ViewHelpers\TypedArguments;
 use TYPO3\CMS\Core\Cache\CacheDataCollector;
@@ -115,7 +117,9 @@ final class UriViewHelper extends AbstractViewHelper
         $breakpoint = new Breakpoint(null, $crop, $width . 'w', $width . 'px', $ratio);
         // An attribute with a single image shows no preview
         $sources = (($file instanceof File) ? $this->optimized->sources($file, $image, $breakpoint, false) : null)
-            ?? $this->processed->sources($image, $breakpoint, '');
+            ?? ((PageCollection::of($this->request()) instanceof PageCollection)
+                ? PictureSources::unseen()
+                : $this->processed->sources($image, $breakpoint, ''));
 
         return $sources->src ?? '';
     }

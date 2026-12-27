@@ -30,6 +30,7 @@ use Throwable;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use Tollwerk\TwBase\Media\MediaRepository;
 use Tollwerk\TwBase\Media\MediaService;
+use Tollwerk\TwBase\Media\Page\PageRegister;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 
@@ -55,12 +56,14 @@ final class SubmitMediaCommand extends Command
      *
      * @param MediaService    $media       Results of lean-media
      * @param MediaRepository $repository  Rows of results
+     * @param PageRegister    $pages       Pages the crawler checks
      * @param ConnectionPool  $connections Database connections
      * @param ResourceFactory $resources   Files
      */
     public function __construct(
         private readonly MediaService $media,
         private readonly MediaRepository $repository,
+        private readonly PageRegister $pages,
         private readonly ConnectionPool $connections,
         private readonly ResourceFactory $resources,
     ) {
@@ -98,7 +101,10 @@ final class SubmitMediaCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if ($input->getOption('retry') === true) {
-            $output->writeln(\sprintf('%d failed rows removed', $this->repository->removeFailed()));
+            $files = $this->repository->removeFailed();
+            // The crawler requests again what only the pages of these files ask for, such as a crop
+            $this->pages->open(array_map(static fn(int $file): string => MediaService::TAG . $file, $files));
+            $output->writeln(\sprintf('%d failed rows removed', \count($files)));
         }
 
         $output->writeln(\sprintf('%d lost rows queued again', $this->media->resume()));

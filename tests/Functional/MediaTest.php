@@ -34,6 +34,7 @@ use Tollwerk\TwBase\Media\MediaRepository;
 use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Media\Message\ProcessMedium;
 use Tollwerk\TwBase\Media\MessageHandler\ProcessMediumHandler;
+use Tollwerk\TwBase\Media\Page\PageRegister;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -476,6 +477,7 @@ final class MediaTest extends FunctionalTestCase
             $repository,
             $this->get(MessageBusInterface::class),
             $this->get(CacheManager::class),
+            $this->get(PageRegister::class),
         );
         $request = $media->defaultRequest();
         self::assertStringEndsWith('/optimized.svg', (string) $media->result($file, $request)?->url('optimized.svg'));

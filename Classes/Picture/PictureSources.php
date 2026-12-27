@@ -48,4 +48,14 @@ final readonly class PictureSources
         public int $height,
         public ?string $preview = null,
     ) {}
+
+    /**
+     * Files of a picture no one sees, as the crawler renders it to request its media
+     *
+     * @return self
+     */
+    public static function unseen(): self
+    {
+        return new self([], 'data:,', '', 0, 0);
+    }
 }
