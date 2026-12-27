@@ -17,9 +17,12 @@ namespace Tollwerk\TwBase\Component\EventListener;
 
 use LogicException;
 use Psr\Http\Message\ServerRequestInterface;
+use Tollwerk\TwBase\Component\Bundles;
 use Tollwerk\TwBase\Component\ComponentLocator;
+use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Page\AssetCollector;
+use TYPO3\CMS\Core\SystemResource\Exception\SystemResourceException;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Fluid\Event\RenderComponentEvent;
 
@@ -32,7 +35,8 @@ use TYPO3\CMS\Fluid\Event\RenderComponentEvent;
  *
  * A component with an ES module also gets the runtime of tw_base, which its module imports enhance() from. TYPO3
  * puts a prefix in the import map of the frontend only for packages whose modules a page loads and for their
- * dependencies, and a package does not need to name tw_base as one.
+ * dependencies, and a package does not need to name tw_base as one. A website with bundles gets those instead, see
+ * Bundles.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -44,19 +48,17 @@ use TYPO3\CMS\Fluid\Event\RenderComponentEvent;
 final readonly class RegisterResources
 {
     /**
-     * Module of the runtime that components import enhance() from
-     *
-     * @var string
-     */
-    public const string RUNTIME = '@tollwerk/tw-base/JavaScript/enhance.js';
-
-    /**
      * Constructor
      *
      * @param ComponentLocator $locator        Locator of components
      * @param AssetCollector   $assetCollector Asset collector of the page
+     * @param Bundles          $bundles        Bundles of the website
      */
-    public function __construct(private ComponentLocator $locator, private AssetCollector $assetCollector) {}
+    public function __construct(
+        private ComponentLocator $locator,
+        private AssetCollector $assetCollector,
+        private Bundles $bundles,
+    ) {}
 
     /**
      * Register the resources of the component
@@ -66,6 +68,8 @@ final readonly class RegisterResources
      * @return void
      *
      * @throws LogicException If the component has an ES module its package maps in no import
+     * @throws SystemResourceException If a file of a bundle is missing
+     * @throws UnexpectedValueException If the list of bundles is invalid
      */
     #[AsEventListener('tollwerk/tw-base/register-component-resources')]
     public function __invoke(RenderComponentEvent $event): void
@@ -102,8 +106,7 @@ final readonly class RegisterResources
             return;
         }
 
-        $this->assetCollector->addJavaScriptModule(self::RUNTIME);
-        $this->assetCollector->addJavaScriptModule($resources->module);
+        $this->bundles->loadModule($resources->module, $event->getRequest());
     }
 
     /**

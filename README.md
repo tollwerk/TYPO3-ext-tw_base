@@ -95,6 +95,43 @@ Mit dem Modul einer Komponente meldet der Listener auch `enhance.js` an. So steh
 
 Eine Seite kommt mit `config.tx_twbase.resources = 0` ohne die Ressourcen ihrer Komponenten aus, etwa ein Seitentyp, der das reine HTML zeigt. Markup aus `base:script.write` schließt ein solcher Seitentyp mit `excludeTypes` aus.
 
+### Bündel statt Einzeldateien
+
+Der Bau einer Website kann Stylesheets und Skripte zusammenfassen. `config.tx_twbase.bundles` nennt die Liste, die er dabei schreibt:
+
+```typoscript
+config.tx_twbase.bundles = EXT:sitepackage/Resources/Private/Bundles/manifest.json
+```
+
+```json
+{
+    "styles": {
+        "file": "EXT:sitepackage/Resources/Public/Bundles/site.9F3K2M7Q.css",
+        "sources": ["EXT:sitepackage/Resources/Public/Components/Event/Teaser/Teaser.css"]
+    },
+    "modules": {
+        "@tollwerk/tw-base/JavaScript/enhance.js": "core",
+        "@tollwerk/tw-events/Components/Event/Teaser/Teaser.js": "teaser"
+    },
+    "bundles": {
+        "core": { "file": "EXT:sitepackage/Resources/Public/Bundles/core.7H2LQ4XA.js", "fetchpriority": "high" },
+        "teaser": {
+            "code": "import{enhance as e}from\"EXT:sitepackage/Resources/Public/Bundles/core.7H2LQ4XA.js\";…",
+            "imports": ["EXT:sitepackage/Resources/Public/Bundles/core.7H2LQ4XA.js"]
+        }
+    },
+    "files": {
+        "EXT:sitepackage/Resources/Public/JavaScript/head.js": "EXT:sitepackage/Resources/Public/Bundles/head.4TZ6RW2B.js"
+    }
+}
+```
+
+- **Stylesheets:** Das gemeinsame Stylesheet ersetzt jedes, das es enthält, auch eines aus `f:asset.css`. Ein Stylesheet mit eigenen Attributen wie `media` und eines, das nicht in der Liste steht, bleiben daneben stehen.
+- **Module:** Jedes Bündel steht einmal je Seite im Kopf, als Datei mit `async` und seinem Rang oder mit `code` in der Seite selbst. Ein Modul außerhalb der Liste lädt wie ohne Bündel über die Import Map. Ein Template meldet ein weiteres Modul mit `<base:script.module name="…" />` an, da `f:asset.module` die Bündel nicht kennt.
+- **Adressen** der Bündel haben keine Version als Parameter: Die Module importieren einander ohne sie, und eine zweite Adresse führte dasselbe Modul ein zweites Mal aus. Eine Änderung braucht deshalb einen neuen Namen, etwa mit einer Prüfsumme.
+- **Weitere Dateien:** `{base:resource.uri(path: 'EXT:…')}` nennt die Adresse der Kopie aus `files`, sonst die der Datei selbst mit ihrer Version.
+- **Ohne Liste,** oder solange die Datei fehlt, lädt jede Datei einzeln. Eine Änderung ist damit in der Entwicklung ohne Bau sichtbar.
+
 ## Symbole
 
 `base:icon` setzt ein SVG-Symbol an seine Stelle, in der Größe seiner `viewBox` und in der Farbe, die das CSS vorgibt:

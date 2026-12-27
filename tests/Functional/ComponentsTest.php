@@ -20,7 +20,7 @@ use Override;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Tollwerk\TwBase\Component\EventListener\RegisterResources;
+use Tollwerk\TwBase\Component\Bundles;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Page\AssetCollector;
@@ -94,7 +94,7 @@ final class ComponentsTest extends FunctionalTestCase
         self::assertSame(['tw_base_components:Test/Item/Item'], array_keys($critical));
         self::assertStringContainsString('.Item--done', $critical['tw_base_components:Test/Item/Item'] ?? '');
         self::assertSame(
-            [RegisterResources::RUNTIME, '@tollwerk/tw-base-components/Components/Test/Item/Item.js'],
+            [Bundles::RUNTIME, '@tollwerk/tw-base-components/Components/Test/Item/Item.js'],
             array_values($assets->getJavaScriptModules()),
         );
     }

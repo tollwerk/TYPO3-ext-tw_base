@@ -16,10 +16,11 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\ViewHelpers\Script;
 
 use Override;
-use Tollwerk\TwBase\Component\EventListener\RegisterResources;
+use Tollwerk\TwBase\Component\Bundles;
+use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use Tollwerk\TwBase\ViewHelpers\TypedArguments;
-use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Routing\PageArguments;
+use TYPO3\CMS\Core\SystemResource\Exception\SystemResourceException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 
@@ -59,9 +60,9 @@ final class WriteViewHelper extends AbstractTagBasedViewHelper
     /**
      * Constructor
      *
-     * @param AssetCollector $assetCollector Collector of the scripts of the page
+     * @param Bundles $bundles Bundles of the website
      */
-    public function __construct(private readonly AssetCollector $assetCollector)
+    public function __construct(private readonly Bundles $bundles)
     {
         parent::__construct();
     }
@@ -88,6 +89,9 @@ final class WriteViewHelper extends AbstractTagBasedViewHelper
      * Render the data block
      *
      * @return string
+     *
+     * @throws SystemResourceException If the file of a bundle is missing
+     * @throws UnexpectedValueException If the list of bundles is invalid
      */
     public function render(): string
     {
@@ -103,7 +107,7 @@ final class WriteViewHelper extends AbstractTagBasedViewHelper
             return '';
         }
 
-        $this->assetCollector->addJavaScriptModule(RegisterResources::RUNTIME);
+        $this->bundles->loadModule(Bundles::RUNTIME, $this->request());
         $this->tag->addAttribute('type', 'text/html');
         $this->tag->addAttribute('data-write', trim($this->stringArgument('condition') ?? ''));
         $this->tag->setContent($markup);

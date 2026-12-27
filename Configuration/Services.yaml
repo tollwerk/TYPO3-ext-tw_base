@@ -7,6 +7,7 @@ services:
   Tollwerk\TwBase\:
     resource: '../Classes/*'
     exclude:
+      - '../Classes/Component/BundleManifest.php'
       - '../Classes/Component/Component.php'
       - '../Classes/Component/Resources.php'
       - '../Classes/FileMetadata/Attribution.php'

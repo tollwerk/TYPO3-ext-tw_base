@@ -1,0 +1,29 @@
+{
+    "styles": {
+        "file": "EXT:tw_base_components/Resources/Public/Bundles/site.AAAA1111.css",
+        "sources": [
+            "EXT:tw_base_components/Resources/Public/Components/Test/Page/Page.css",
+            "EXT:tw_base_components/Resources/Public/Components/Test/Item/Item.css"
+        ]
+    },
+    "modules": {
+        "@tollwerk/tw-base/JavaScript/enhance.js": "core",
+        "@tollwerk/tw-base-components/Components/Test/Page/Page.js": "core",
+        "@tollwerk/tw-base-components/Components/Test/Item/Item.js": "item"
+    },
+    "bundles": {
+        "core": {
+            "file": "EXT:tw_base_components/Resources/Public/Bundles/core.BBBB2222.js",
+            "fetchpriority": "high"
+        },
+        "item": {
+            "code": "import{enhance as e}from\"EXT:tw_base_components/Resources/Public/Bundles/core.BBBB2222.js\";e(\".Item\",()=>{});",
+            "imports": [
+                "EXT:tw_base_components/Resources/Public/Bundles/core.BBBB2222.js"
+            ]
+        }
+    },
+    "files": {
+        "EXT:tw_base_components/Resources/Public/JavaScript/head.js": "EXT:tw_base_components/Resources/Public/Bundles/head.CCCC3333.js"
+    }
+}

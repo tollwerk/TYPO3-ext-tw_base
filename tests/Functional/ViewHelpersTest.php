@@ -25,7 +25,7 @@ use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Tollwerk\TwBase\Component\EventListener\RegisterResources;
+use Tollwerk\TwBase\Component\Bundles;
 use Tollwerk\TwBase\Link\LinkInfoFactory;
 use Tollwerk\TwBase\StructuredData\StructuredDataGraph;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -174,7 +174,7 @@ final class ViewHelpersTest extends FunctionalTestCase
     {
         self::assertSame($expected, $this->render($template, ['title' => 'Rock & Roll'], null, '2800'));
         self::assertSame(
-            '' === $expected ? [] : [RegisterResources::RUNTIME],
+            '' === $expected ? [] : [Bundles::RUNTIME],
             $this->get(AssetCollector::class)->getJavaScriptModules(),
         );
     }
