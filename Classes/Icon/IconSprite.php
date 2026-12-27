@@ -49,11 +49,11 @@ final readonly class IconSprite implements MiddlewareInterface
     public const string ID = 'icon-';
 
     /**
-     * Reference to an icon
+     * Reference to an icon; the shrunk HTML of a page has no quotes
      *
      * @var string
      */
-    private const string REFERENCE = '~<use xlink:href="#' . self::ID . '([^"]+)"\s*(?:/>|></use>)~';
+    private const string REFERENCE = '~<use xlink:href=("?)#' . self::ID . '([^"\s>]+)\1\s*(?:/>|></use>)~';
 
     /**
      * Class of a part of an icon, which the stylesheet of the page may style
@@ -74,8 +74,7 @@ final readonly class IconSprite implements MiddlewareInterface
      *
      * @var string
      */
-    private const string SPRITE = '<!-- Auto-injected SVG sprite -->'
-        . '<svg style="position:absolute!important;overflow:hidden!important;'
+    private const string SPRITE = '<svg style="position:absolute!important;overflow:hidden!important;'
         . 'clip:rect(0 0 0 0)!important;height:1px!important;width:1px!important;margin:-1px!important;'
         . 'padding:0!important;border:0!important" aria-hidden="true">';
 
@@ -135,7 +134,7 @@ final readonly class IconSprite implements MiddlewareInterface
         $hasBody = 1 === preg_match(self::BODY, $html);
         $places = [];
         $sprite = '';
-        foreach (array_count_values($references[1]) as $name => $count) {
+        foreach (array_count_values($references[2]) as $name => $count) {
             $content = $this->iconLibrary->icon((string) $name)->content ?? '';
             if ($hasBody && ($count > 1) && (1 !== preg_match(self::CLASSES, $content))) {
                 $sprite .= '<g id="' . self::ID . $name . '">' . $content . '</g>';
@@ -146,7 +145,7 @@ final readonly class IconSprite implements MiddlewareInterface
 
         $html = preg_replace_callback(
             self::REFERENCE,
-            static fn(array $reference): string => $places[$reference[1]] ?? $reference[0],
+            static fn(array $reference): string => $places[$reference[2]] ?? $reference[0],
             $html,
         ) ?? $html;
 

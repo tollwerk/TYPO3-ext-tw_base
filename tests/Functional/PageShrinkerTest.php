@@ -164,7 +164,7 @@ final class PageShrinkerTest extends FunctionalTestCase
     public static function whitespaceCounts(): iterable
     {
         yield 'preformatted text' => ['<pre>|</pre>'];
-        yield 'text field' => ['<textarea name="text">|</textarea>'];
+        yield 'text field' => ['<textarea name=text>|</textarea>'];
         yield 'script' => ['<script>|</script>'];
         yield 'attribute' => ['<p title="|">Title</p>'];
     }
@@ -340,6 +340,89 @@ final class PageShrinkerTest extends FunctionalTestCase
     }
 
     /**
+     * The options apply to the page and to its uncached parts, and the structured data are in the head without its end
+     * tag
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    public function optionsGoBeyondTheRulesOfHtml(): void
+    {
+        $this->site(<<<'TYPOSCRIPT'
+            config.tx_twbase.shrink = html
+            config.tx_twbase.shrink.options = BlockWhitespace, DocumentEndTags
+            page.20 = FLUIDTEMPLATE
+            page.20.template = TEXT
+            page.20.template.value = <base:structuredData.register type="WebPage" id="#webpage" />
+            page.30 = COA_INT
+            page.30.10 = TEXT
+            page.30.10.value = <ul> <li>c</li> <li>d</li> </ul>
+            TYPOSCRIPT);
+
+        $page = $this->page();
+
+        self::assertStringContainsString("<p>One two three<pre>a\n  b</pre>", $page);
+        self::assertStringContainsString('<ul><li>c<li>d</ul>', $page);
+        self::assertMatchesRegularExpression('~<script type=application/ld\+json>[^<]*</script><body>~', $page);
+        self::assertStringNotContainsString('</html>', $page);
+    }
+
+    /**
+     * Without comments, the note of TYPO3 goes, but its placeholders stay in the cache, so that the uncached parts and
+     * the head arrive in each request
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws NoSuchCacheException If there is no page cache
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    public function commentsGoButPlaceholdersStay(): void
+    {
+        $this->site(<<<'TYPOSCRIPT'
+            config.tx_twbase.shrink = html
+            config.tx_twbase.shrink.comments = 0
+            page.20 = COA_INT
+            page.20.10 = TEXT
+            page.20.10.value = <p>Three<!-- four --></p>
+            TYPOSCRIPT);
+
+        $first = $this->page();
+
+        self::assertStringNotContainsString('<!--', $first);
+        self::assertStringContainsString('<title>Legal notice</title>', $first);
+        self::assertStringContainsString('<meta name="generator"', $first);
+        self::assertStringContainsString('<p>Three</p>', $first);
+        self::assertStringContainsString('<!--INT_SCRIPT.', $this->cachedPage());
+        self::assertSame($first, $this->page());
+    }
+
+    /**
+     * An unknown option is an error
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    public function anUnknownOptionIsAnError(): void
+    {
+        $this->site("config.tx_twbase.shrink = html\nconfig.tx_twbase.shrink.options = Everything");
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionCode(1798370001);
+        $this->page();
+    }
+
+    /**
      * An icon in the cached page and in an uncached part counts twice, so the page gets a sprite in each request, while
      * the cache holds the references
      *
@@ -364,7 +447,7 @@ final class PageShrinkerTest extends FunctionalTestCase
 
         foreach ([$this->page(), $this->page()] as $page) {
             self::assertStringContainsString('aria-hidden="true"><g id="icon-Plus">', $page);
-            self::assertSame(2, substr_count($page, 'href="#icon-Plus"'));
+            self::assertSame(2, substr_count($page, 'href=#icon-Plus '));
             self::assertStringContainsString('<b><path d="M2 2h2"/></b>', $page);
         }
 

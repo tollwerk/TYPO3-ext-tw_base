@@ -136,8 +136,7 @@ final class IconTest extends FunctionalTestCase
     public static function pages(): iterable
     {
         $plus = '<circle r="3"/><path d="M3 3h3"/>';
-        $sprite = '<!-- Auto-injected SVG sprite -->'
-            . '<svg style="position:absolute!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;'
+        $sprite = '<svg style="position:absolute!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;'
             . 'height:1px!important;width:1px!important;margin:-1px!important;padding:0!important;'
             . 'border:0!important" aria-hidden="true"><g id="icon-Plus">';
 
@@ -150,6 +149,12 @@ final class IconTest extends FunctionalTestCase
         yield 'once' => [
             '<body><svg><use xlink:href="#icon-Plus"/></svg><svg><use xlink:href="#other"/></svg></body>',
             '<body><svg>' . $plus . '</svg><svg><use xlink:href="#other"/></svg></body>',
+        ];
+        yield 'shrunk page' => [
+            '<body><svg><use xlink:href=#icon-Plus /></svg><svg><use xlink:href=#icon-Plus /></svg><svg>'
+            . '<use xlink:href=#icon-WindowExternal /></svg>',
+            '<body>' . $sprite . $plus . '</g></svg><svg><use xlink:href=#icon-Plus /></svg>'
+            . '<svg><use xlink:href=#icon-Plus /></svg><svg><path d="M2 2h2"/></svg>',
         ];
         yield 'part of a page' => [
             '<svg><use xlink:href="#icon-Plus"/></svg><svg><use xlink:href="#icon-Plus"/></svg>',
