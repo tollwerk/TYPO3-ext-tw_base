@@ -640,7 +640,8 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
 
         $repository = $this->get(MediaRepository::class);
         $connection = $this->get(ConnectionPool::class)->getConnectionForTable(MediaRepository::TABLE);
-        $done = ['file' => 1, 'request' => 'other', 'state' => 'done', 'tstamp' => time() - 600];
+        // Half a minute short of ten, as the estimate rounds up and the test takes its time
+        $done = ['file' => 1, 'request' => 'other', 'state' => 'done', 'tstamp' => time() - 570];
         $connection->insert(MediaRepository::TABLE, $done);
         self::assertStringContainsString('About 0 h 10 min left', $this->module());
 
