@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+## 14.0.1 - 2026-12-27
+
 ### Behoben
 
 - Auf Seiten mit ungecachten Teilen, etwa einem Formular, verdichtet `config.tx_twbase.shrink = html` jetzt auch den Kopf und entfernt überflüssigen Leerraum um diese Teile und am Ende der Seite.
