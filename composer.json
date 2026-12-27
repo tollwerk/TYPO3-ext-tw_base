@@ -14,7 +14,7 @@
         "typo3/cms-frontend": "^14.3"
     },
     "require-dev": {
-        "jkphl/html-shrink": "dev-main",
+        "jkphl/html-shrink": "^1.0",
         "phpunit/phpunit": "^13",
         "saschaegerer/phpstan-typo3": "*",
         "ssch/typo3-rector": "^3.18",

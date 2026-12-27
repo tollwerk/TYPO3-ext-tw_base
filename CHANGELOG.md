@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+## 14.0.0 - 2026-12-27
+
 ### Hinzugefügt
 
 - `Mailer` und das Layout `TwBase` für Mails als Text und barrierefreies HTML. Der Mailer erzeugt die Mails mit der `TemplatedEmailFactory` des Core, sodass die Pfade einer Site für Mails gelten, auch mit dem Set `typo3/email`; das Layout liegt unter der Zahl 20 in `$GLOBALS['TYPO3_CONF_VARS']['MAIL']['layoutRootPaths']`.

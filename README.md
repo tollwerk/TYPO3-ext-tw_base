@@ -202,7 +202,7 @@ Die Vorlage erhält die übergebenen Variablen, dazu `subject`, `languageCode`, 
 
 ```sh
 composer config repositories.html-shrink vcs git@code.tollwerk.net:joschi-kuphal/html-shrink.git
-composer require jkphl/html-shrink:dev-main
+composer require jkphl/html-shrink
 ```
 
 ```typoscript
