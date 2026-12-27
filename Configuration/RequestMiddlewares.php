@@ -13,12 +13,17 @@
 
 declare(strict_types=1);
 
+use Tollwerk\TwBase\Html\PageShrinker;
 use Tollwerk\TwBase\Icon\IconSprite;
 
 return [
     'frontend' => [
         'tollwerk/tw-base/icon-sprite' => [
             'target' => IconSprite::class,
+            'after' => ['typo3/cms-frontend/prepare-tsfe-rendering'],
+        ],
+        'tollwerk/tw-base/shrink-head' => [
+            'target' => PageShrinker::class,
             'after' => ['typo3/cms-frontend/prepare-tsfe-rendering'],
         ],
     ],

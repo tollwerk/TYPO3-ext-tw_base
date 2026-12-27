@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\Tests\Functional;
 
 use InvalidArgumentException;
+use Jkphl\HtmlShrink\Html;
+use Jkphl\HtmlShrink\Option;
 use Jkphl\HtmlShrink\Sourceopt;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -154,6 +156,106 @@ final class PageShrinkerTest extends FunctionalTestCase
             $first,
         );
         self::assertSame($first, $this->page());
+    }
+
+    /**
+     * The head of a page with uncached parts, which TYPO3 completes in each request, is shrunk as well, and the header
+     * has the length of the shrunk page
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    public function theHeadOfAPageWithUncachedPartsIsShrunk(): void
+    {
+        $this->site(<<<'TYPOSCRIPT'
+            config.tx_twbase.shrink = html
+            config.tx_twbase.shrink.comments = 0
+            page.meta.description = One
+            page.meta.author = Two
+            page.20 = COA_INT
+            page.20.10 = TEXT
+            page.20.10.value = <p>Three</p>
+            TYPOSCRIPT);
+
+        $this->page();
+        $response = $this->executeFrontendSubRequest(new InternalRequest(self::PAGE));
+        $page = (string) $response->getBody();
+        $head = strstr($page, '<body', true);
+
+        self::assertIsString($head);
+        self::assertStringContainsString('<meta name=description content=One>', $head);
+        self::assertStringContainsString('<title>Legal notice</title>', $head);
+        self::assertStringNotContainsString("\n", $head);
+        self::assertSame(rtrim($page), $page);
+        self::assertContains($response->getHeaderLine('Content-Length'), ['', (string) \strlen($page)]);
+    }
+
+    /**
+     * Markup around an uncached part and the part
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function places(): iterable
+    {
+        yield 'form in a block' => ["<div>\n|\n</div>", "\n<form>\n <p>b</p>\n</form>\n"];
+        yield 'block behind a section' => ["<section>a</section>\n|\n<section>c</section>", "\n<div>b</div>\n"];
+        yield 'form between sections' => ["<section>a</section>\n|\n<section>c</section>", "\n<form>b</form>\n"];
+        yield 'word in a text' => ['<p>Hello | world</p>', ' new '];
+        yield 'word without a space' => ['<p>Key|board</p>', 'b'];
+        yield 'element in a line' => ['<p><b>a</b> | <b>c</b></p>', "\n<i>b</i>\n"];
+        yield 'nothing' => ['<p>Hello | world</p>', ''];
+        yield 'nothing in a block' => ["<div>\n|\n</div>", ' '];
+        yield 'rows of a table' => ["<table>\n|\n</table>", "\n<tr> <td>b</td> </tr>\n"];
+        yield 'icons' => ['<p>a</p> | <p>c</p>', str_repeat('<svg><use xlink:href="#icon-Plus"/></svg> ', 2)];
+        yield 'icon' => ['<p>a</p> | <p>c</p>', '<svg><use xlink:href="#icon-Plus"/></svg>'];
+    }
+
+    /**
+     * A page with an uncached part has nothing left to shrink, and looks as if the whole of it had been shrunk at once
+     *
+     * @param string $wrap Markup around the part
+     * @param string $part Uncached part
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    #[DataProvider('places')]
+    public function aPageWithAnUncachedPartHasNothingLeftToShrink(string $wrap, string $part): void
+    {
+        $before = (string) strstr($wrap, '|', true);
+        $after = substr((string) strstr($wrap, '|'), 1);
+        $this->site(<<<TYPOSCRIPT
+            config.tx_twbase.shrink = html
+            config.tx_twbase.shrink.options = BlockWhitespace, DocumentEndTags
+            config.tx_twbase.shrink.comments = 0
+            page.20 = COA
+            page.20.10 = TEXT
+            page.20.10.value (
+            $before
+            )
+            page.20.20 = COA_INT
+            page.20.20.10 = TEXT
+            page.20.20.10.value (
+            $part
+            )
+            page.20.30 = TEXT
+            page.20.30.value (
+            $after
+            )
+            TYPOSCRIPT);
+
+        $page = $this->page();
+
+        self::assertSame(new Html([], [Option::BlockWhitespace, Option::DocumentEndTags])->shrink($page), $page);
+        self::assertSame($page, $this->page());
     }
 
     /**
@@ -397,7 +499,7 @@ final class PageShrinkerTest extends FunctionalTestCase
 
         self::assertStringNotContainsString('<!--', $first);
         self::assertStringContainsString('<title>Legal notice</title>', $first);
-        self::assertStringContainsString('<meta name="generator"', $first);
+        self::assertStringContainsString('<meta name=generator ', $first);
         self::assertStringContainsString('<p>Three</p>', $first);
         self::assertStringContainsString('<!--INT_SCRIPT.', $this->cachedPage());
         self::assertSame($first, $this->page());
@@ -446,12 +548,12 @@ final class PageShrinkerTest extends FunctionalTestCase
             TYPOSCRIPT);
 
         foreach ([$this->page(), $this->page()] as $page) {
-            self::assertStringContainsString('aria-hidden="true"><g id="icon-Plus">', $page);
+            self::assertStringContainsString('aria-hidden=true><g id=icon-Plus>', $page);
             self::assertSame(2, substr_count($page, 'href=#icon-Plus '));
             self::assertStringContainsString('<b><path d="M2 2h2"/></b>', $page);
         }
 
-        self::assertStringNotContainsString('<g id="icon-Plus">', $this->cachedPage());
+        self::assertStringNotContainsString('<g id=icon-Plus>', $this->cachedPage());
     }
 
     /**

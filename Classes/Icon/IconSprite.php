@@ -22,6 +22,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Tollwerk\TwBase\Exception\UnexpectedValueException;
+use Tollwerk\TwBase\Html\PageShrinker;
 use TYPO3\CMS\Core\Http\StreamFactory;
 
 /**
@@ -83,8 +85,13 @@ final readonly class IconSprite implements MiddlewareInterface
      *
      * @param IconLibrary   $iconLibrary   Icons
      * @param StreamFactory $streamFactory Factory for the body of the response
+     * @param PageShrinker  $pageShrinker  Shrinks the icons as the rest of the page
      */
-    public function __construct(private IconLibrary $iconLibrary, private StreamFactory $streamFactory) {}
+    public function __construct(
+        private IconLibrary $iconLibrary,
+        private StreamFactory $streamFactory,
+        private PageShrinker $pageShrinker,
+    ) {}
 
     /**
      * Put the icons into a page
@@ -96,6 +103,7 @@ final readonly class IconSprite implements MiddlewareInterface
      *
      * @throws DOMException If an icon cannot be written as markup
      * @throws InvalidArgumentException If the response takes no other body
+     * @throws UnexpectedValueException If the TypoScript names an unknown option
      */
     #[Override]
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -106,7 +114,7 @@ final readonly class IconSprite implements MiddlewareInterface
         }
 
         $content = (string) $response->getBody();
-        $complete = $this->insert($content);
+        $complete = $this->insert($content, $request);
         if ($content === $complete) {
             return $response;
         }
@@ -122,13 +130,15 @@ final readonly class IconSprite implements MiddlewareInterface
     /**
      * Put the icons into HTML; without a body, such as for a part of a page, each icon goes into its place
      *
-     * @param string $html HTML
+     * @param string                 $html    HTML
+     * @param ServerRequestInterface $request Request
      *
      * @return string
      *
      * @throws DOMException If an icon cannot be written as markup
+     * @throws UnexpectedValueException If the TypoScript names an unknown option
      */
-    private function insert(string $html): string
+    private function insert(string $html, ServerRequestInterface $request): string
     {
         preg_match_all(self::REFERENCE, $html, $references);
         $hasBody = 1 === preg_match(self::BODY, $html);
@@ -139,7 +149,8 @@ final readonly class IconSprite implements MiddlewareInterface
             if ($hasBody && ($count > 1) && (1 !== preg_match(self::CLASSES, $content))) {
                 $sprite .= '<g id="' . self::ID . $name . '">' . $content . '</g>';
             } else {
-                $places[$name] = $content;
+                $icon = $this->pageShrinker->shrinkAddition('<svg>' . $content . '</svg>', $request);
+                $places[$name] = substr($icon, \strlen('<svg>'), -\strlen('</svg>'));
             }
         }
 
@@ -153,7 +164,7 @@ final readonly class IconSprite implements MiddlewareInterface
             return $html;
         }
 
-        $sprite = self::SPRITE . $sprite . '</svg>';
+        $sprite = $this->pageShrinker->shrinkAddition(self::SPRITE . $sprite . '</svg>', $request);
 
         return preg_replace_callback(self::BODY, static fn(): string => $sprite, $html, 1) ?? $html;
     }

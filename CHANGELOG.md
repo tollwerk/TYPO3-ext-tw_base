@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+### Behoben
+
+- Auf Seiten mit ungecachten Teilen, etwa einem Formular, verdichtet `config.tx_twbase.shrink = html` jetzt auch den Kopf und entfernt überflüssigen Leerraum um diese Teile und am Ende der Seite.
+- `config.tx_twbase.shrink = html` verdichtet auch die Icons, die `IconSprite` nach dem Cache einsetzt.
+
 ## 14.0.0 - 2026-12-27
 
 ### Hinzugefügt

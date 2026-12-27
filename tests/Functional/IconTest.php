@@ -24,6 +24,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
+use Tollwerk\TwBase\Exception\UnexpectedValueException;
+use Tollwerk\TwBase\Html\PageShrinker;
 use Tollwerk\TwBase\Icon\IconLibrary;
 use Tollwerk\TwBase\Icon\IconSprite;
 use TYPO3\CMS\Core\Cache\Exception\InvalidDataException;
@@ -178,6 +180,7 @@ final class IconTest extends FunctionalTestCase
      *
      * @throws DOMException If an icon cannot be written as markup
      * @throws InvalidArgumentException If the response is invalid
+     * @throws UnexpectedValueException If the TypoScript names an unknown option
      */
     #[DataProvider('pages')]
     public function testThePageGetsItsIcons(string $html, string $expected): void
@@ -233,6 +236,7 @@ final class IconTest extends FunctionalTestCase
      *
      * @throws DOMException If an icon cannot be written as markup
      * @throws InvalidArgumentException If the response is invalid
+     * @throws UnexpectedValueException If the TypoScript names an unknown option
      */
     private function response(string $body, string $type): string
     {
@@ -265,7 +269,7 @@ final class IconTest extends FunctionalTestCase
                 return $response;
             }
         };
-        $middleware = new IconSprite(new IconLibrary(), new StreamFactory());
+        $middleware = new IconSprite(new IconLibrary(), new StreamFactory(), new PageShrinker(new StreamFactory()));
 
         $response = $middleware->process(new ServerRequest(), $handler);
         $content = (string) $response->getBody();
