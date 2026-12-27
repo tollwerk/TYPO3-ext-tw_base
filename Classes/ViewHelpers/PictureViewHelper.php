@@ -53,7 +53,8 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\TagBuilder;
  * each format that is smaller than the optimized original, the most economical first, and the optimized original as
  * fallback; a vector graphic is the one optimized by SVGO. Without a result, TYPO3 processes the image as before and
  * the request goes into the queue of lean-media; the argument "formats" applies to TYPO3 alone. If lean-media drew a
- * preview of the image, it lies beneath the picture until the image covers it.
+ * preview of the image, it lies beneath the picture until the image covers it; a page without the stylesheets of
+ * tw-base leaves it out.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -174,13 +175,12 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         $this->tag->addAttribute('height', (string) $sources->height);
         $markup .= $this->sourceTags($breakpoint, $sources);
         $picture = '<picture>' . $markup . $this->tag->render() . '</picture>';
-        if ($sources->preview === null) {
+        // Without the stylesheet, the preview would stand beside the image instead of beneath it
+        if (($sources->preview === null) || !$this->resourcesWanted()) {
             return $picture;
         }
 
-        if ($this->resourcesWanted()) {
-            $this->assets->addStyleSheet('tw-base:picture', self::STYLESHEET);
-        }
+        $this->assets->addStyleSheet('tw-base:picture', self::STYLESHEET);
 
         return '<span class="Picture">' . $picture . $sources->preview . '</span>';
     }
@@ -290,8 +290,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     }
 
     /**
-     * Whether the page gets the stylesheets of tw-base, as config.tx_twbase.resources of its TypoScript says, so that
-     * a site with a stylesheet of its own leaves them out
+     * Whether the page gets the stylesheets of tw-base, as config.tx_twbase.resources of its TypoScript says
      *
      * @return boolean
      */

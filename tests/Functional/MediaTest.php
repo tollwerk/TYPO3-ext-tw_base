@@ -46,6 +46,8 @@ use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Routing\PageArguments;
+use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -211,11 +213,13 @@ final class MediaTest extends FunctionalTestCase
         // The preview follows the picture, with its shapes and without an identifier
         $preview = $page->querySelector('span.Picture > svg.Picture__preview');
         self::assertSame('true', $preview?->getAttribute('aria-hidden'));
-        $shapes = $page->querySelectorAll('.Picture__preview ellipse, .Picture__preview circle');
-        self::assertSame(20, $shapes->length);
+        self::assertSame(20, $page->querySelectorAll('.Picture__preview ellipse, .Picture__preview circle')->length);
         self::assertNull($page->querySelector('[id]'));
         self::assertSame('PICTURE', $preview->previousElementSibling?->tagName);
         self::assertArrayHasKey('tw-base:picture', $this->get(AssetCollector::class)->getStyleSheets());
+
+        // A page without stylesheets shows the picture alone
+        self::assertSame('PICTURE', $this->picture($template, $file, plain: true)->body?->firstElementChild?->tagName);
 
         unlink($folder . '/default-320.webp');
         $page = $this->picture($template, $file);
@@ -796,14 +800,25 @@ final class MediaTest extends FunctionalTestCase
      * @param string               $source    Template source
      * @param File                 $image     Image
      * @param array<string, mixed> $variables Further variables
+     * @param boolean              $plain     Whether the page has no stylesheets
      *
      * @return HTMLDocument
      *
      * @throws Throwable If the instance of TYPO3 fails
      */
-    private function picture(string $source, File $image, array $variables = []): HTMLDocument
-    {
+    private function picture(
+        string $source,
+        File $image,
+        array $variables = [],
+        bool $plain = false,
+    ): HTMLDocument {
         $request = $this->request()->withAttribute('routing', new PageArguments(1, '0', []));
+        if ($plain) {
+            $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+            $typoScript->setConfigArray(['tx_twbase.' => ['resources' => '0']]);
+            $request = $request->withAttribute('frontend.typoscript', $typoScript);
+        }
+
         $context = $this->get(RenderingContextFactory::class)->create([], $request);
         $context->getTemplatePaths()->setTemplateSource($source);
         $view = new TemplateView($context);
