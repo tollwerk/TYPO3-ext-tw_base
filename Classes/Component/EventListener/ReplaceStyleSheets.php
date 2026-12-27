@@ -49,7 +49,7 @@ final readonly class ReplaceStyleSheets
      *
      * @return void
      *
-     * @throws SystemResourceException If the file of the bundle is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      * @throws UnexpectedValueException If the list of bundles is invalid
      */
     #[AsEventListener('tollwerk/tw-base/replace-stylesheets', BeforeStylesheetsRenderingEvent::class)]

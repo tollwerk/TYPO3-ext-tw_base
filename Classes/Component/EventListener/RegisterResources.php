@@ -68,7 +68,7 @@ final readonly class RegisterResources
      * @return void
      *
      * @throws LogicException If the component has an ES module its package maps in no import
-     * @throws SystemResourceException If a file of a bundle is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      * @throws UnexpectedValueException If the list of bundles is invalid
      */
     #[AsEventListener('tollwerk/tw-base/register-component-resources')]

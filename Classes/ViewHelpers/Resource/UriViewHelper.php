@@ -61,7 +61,7 @@ final class UriViewHelper extends AbstractViewHelper
      *
      * @return string
      *
-     * @throws SystemResourceException If the file is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      * @throws UnexpectedValueException If the list of bundles is invalid
      */
     public function render(): string

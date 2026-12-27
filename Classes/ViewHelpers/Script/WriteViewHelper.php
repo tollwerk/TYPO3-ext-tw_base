@@ -90,7 +90,7 @@ final class WriteViewHelper extends AbstractTagBasedViewHelper
      *
      * @return string
      *
-     * @throws SystemResourceException If the file of a bundle is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      * @throws UnexpectedValueException If the list of bundles is invalid
      */
     public function render(): string

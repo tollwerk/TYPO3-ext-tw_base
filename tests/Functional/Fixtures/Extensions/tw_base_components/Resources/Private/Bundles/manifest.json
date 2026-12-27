@@ -9,7 +9,8 @@
     "modules": {
         "@tollwerk/tw-base/JavaScript/enhance.js": "core",
         "@tollwerk/tw-base-components/Components/Test/Page/Page.js": "core",
-        "@tollwerk/tw-base-components/Components/Test/Item/Item.js": "item"
+        "@tollwerk/tw-base-components/Components/Test/Item/Item.js": "item",
+        "@tollwerk/tw-base-components/Components/Test/Late/Late.js": "late"
     },
     "bundles": {
         "core": {
@@ -21,6 +22,10 @@
             "imports": [
                 "EXT:tw_base_components/Resources/Public/Bundles/core.BBBB2222.js"
             ]
+        },
+        "late": {
+            "file": "EXT:tw_base_components/Resources/Public/Bundles/late.DDDD4444.js",
+            "fetchpriority": "low"
         }
     },
     "files": {

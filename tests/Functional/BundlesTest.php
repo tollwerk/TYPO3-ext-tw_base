@@ -147,7 +147,7 @@ final class BundlesTest extends FunctionalTestCase
             );
             $core = $page->querySelectorAll('script[type=module][src]');
             self::assertCount(1, $core);
-            $this->assertBundle($core->item(0), 'high');
+            $this->assertBundle($core->item(0), 'core.BBBB2222.js', 'high');
 
             $inline = $page->querySelectorAll('head > script[type=module]:not([src])');
             self::assertCount(1, $inline);
@@ -163,6 +163,27 @@ final class BundlesTest extends FunctionalTestCase
                 (string) $page->querySelector('img')?->getAttribute('src'),
             );
         }
+    }
+
+    /**
+     * A bundle with a low rank says so, as the browser would load a script in the head early
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    public function aBundleKeepsItsLowRank(): void
+    {
+        $name = '@tollwerk/tw-base-components/Components/Test/Late/Late.js';
+        $this->site(<<<TYPOSCRIPT
+            page.10.template.value = <base:script.module name="{$name}" />
+            config.tx_twbase.bundles = EXT:tw_base_components/Resources/Private/Bundles/manifest.json
+            TYPOSCRIPT);
+
+        $this->assertBundle($this->page()->querySelector('script[type=module]'), 'late.DDDD4444.js', 'low');
     }
 
     /**
@@ -277,17 +298,18 @@ final class BundlesTest extends FunctionalTestCase
     }
 
     /**
-     * Assert that a script is the bundle "core", at an address without a version
+     * Assert that a script is a bundle in the head, at an address without a version
      *
      * @param Element|null $script        Script
+     * @param string       $file          Name of the file
      * @param string       $fetchPriority Rank
      *
      * @return void
      */
-    private function assertBundle(?Element $script, string $fetchPriority): void
+    private function assertBundle(?Element $script, string $file, string $fetchPriority): void
     {
         self::assertSame('HEAD', $script?->parentElement?->tagName);
-        self::assertStringEndsWith('/Bundles/core.BBBB2222.js', (string) $script->getAttribute('src'));
+        self::assertStringEndsWith('/Bundles/' . $file, (string) $script->getAttribute('src'));
         self::assertSame($fetchPriority, $script->getAttribute('fetchpriority'));
         self::assertTrue($script->hasAttribute('async'));
     }

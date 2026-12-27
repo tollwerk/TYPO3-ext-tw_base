@@ -87,7 +87,7 @@ final class Bundles
      *
      * @return void
      *
-     * @throws SystemResourceException If a file of the bundle is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      * @throws UnexpectedValueException If the list of bundles is invalid
      */
     public function loadModule(string $module, ?ServerRequestInterface $request): void
@@ -136,7 +136,7 @@ final class Bundles
      *
      * @return void
      *
-     * @throws SystemResourceException If the file of the bundle is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      * @throws UnexpectedValueException If the list of bundles is invalid
      */
     public function replaceStyleSheets(?ServerRequestInterface $request): void
@@ -180,7 +180,7 @@ final class Bundles
      *
      * @return string
      *
-     * @throws SystemResourceException If the file is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      * @throws UnexpectedValueException If the list of bundles is invalid
      */
     public function uri(string $source, ?ServerRequestInterface $request): string
@@ -199,7 +199,7 @@ final class Bundles
      *
      * @return string
      *
-     * @throws SystemResourceException If the file is missing
+     * @throws SystemResourceException If the path of a file is invalid; whether the file exists is not checked
      */
     private function address(string $file, ?ServerRequestInterface $request, bool $version = false): string
     {
