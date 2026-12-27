@@ -172,13 +172,20 @@ final class LeanMediaClientTest extends UnitTestCase
     {
         $client = $this->client([
             new Response(200, [], '{"sha256":"s","results":[{"recipe":"x"},{"recipe":"r","renditions":[]}]}'),
-            new Response(200, [], '{"sha256":"s","analysis":{"width":4,"height":2},"results":[{"recipe":"r"}]}'),
+            new Response(
+                200,
+                [],
+                '{"sha256":"s","analysis":{"width":4,"height":2,"duration":1.5},"results":[{"recipe":"r"}]}',
+            ),
             new Response(200, [], 'AVIF'),
             new Response(404, [], 'not found'),
         ]);
         self::assertSame(['recipe' => 'r', 'renditions' => []], $client->result('s', 'r'));
-        // The size of the medium goes with its result
-        self::assertSame(['recipe' => 'r', 'size' => ['width' => 4, 'height' => 2]], $client->result('s', 'r'));
+        // The size and duration of the medium go with its result
+        self::assertSame(
+            ['recipe' => 'r', 'size' => ['width' => 4, 'height' => 2], 'duration' => 1.5],
+            $client->result('s', 'r'),
+        );
 
         $target = Environment::getVarPath() . '/tw-base-' . bin2hex(random_bytes(4)) . '.avif';
         $this->testFilesToDelete[] = $target;

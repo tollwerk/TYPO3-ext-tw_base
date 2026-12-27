@@ -298,6 +298,18 @@ final readonly class MediaResult
     }
 
     /**
+     * Duration of the medium, as lean-media measured it
+     *
+     * @return float|null Seconds, or NULL if lean-media measured none
+     */
+    public function duration(): ?float
+    {
+        $duration = $this->data['duration'] ?? null;
+
+        return (is_numeric($duration) && ($duration > 0)) ? (float) $duration : null;
+    }
+
+    /**
      * Name of the file with the index in front, if lean-media wrote one
      *
      * @return string|null Name, or NULL if the index was in front already

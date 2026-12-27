@@ -5,10 +5,11 @@
 <f:argument name="fallback" type="string" optional="1" description="Text from the editor for browsers without the element, markup" />
 <f:argument name="language" type="string" optional="1" default="" description="Language of the page, for tracks without their own" />
 <f:argument name="date" type="int" optional="1" default="0" description="Time of publication as a Unix timestamp" />
+<f:argument name="preload" type="string" optional="1" default="metadata" description="What the browser loads before the medium plays: none, metadata or auto" />
 <f:argument name="class" type="string" optional="1" description="Further classes" />
 <f:comment>
     Video or audio from the own server, as in tw_base 4.x (Partials/Media/Rendering/Videoplus.html): the browser loads the
-    metadata at once, the text tracks are those of the element, and the fallback text or a link to the file replaces it
+    metadata at once unless "preload" says otherwise, the text tracks are those of the element, and the fallback text or a link to the file replaces it
     in browsers without it. The structured data of the page learn the medium with its files, captions and transcripts.
     The transcripts themselves are for the page to show. Fluid escapes no value inside the children of f:variable, so
     each part escapes its values itself.
@@ -63,7 +64,11 @@
         <f:else><f:variable name="posterUri" value="{base:file.uri(file: poster, absolute: 0)}" /></f:else>
     </f:if>
 </f:if>
+<f:comment>The duration for the script of a player, from the first source lean-media measured</f:comment>
+<f:for each="{sources}" as="source">
+    <f:if condition="{duration}"><f:else><f:variable name="duration" value="{base:file.duration(file: source)}" /></f:else></f:if>
+</f:for>
 <f:comment>The elements are markup of the values above, each escaped</f:comment>
-<{type} controls preload="metadata"{f:if(condition: posterUri, then: ' poster="{posterUri -> f:format.htmlspecialchars()}"')}{f:if(condition: class, then: ' class="{class -> f:format.htmlspecialchars()}"')}>
+<{type} controls preload="{preload -> f:format.htmlspecialchars()}"{f:if(condition: duration, then: ' data-duration="{duration}"')}{f:if(condition: posterUri, then: ' poster="{posterUri -> f:format.htmlspecialchars()}"')}{f:if(condition: class, then: ' class="{class -> f:format.htmlspecialchars()}"')}>
     {elements -> f:format.raw()}
 </{type}>

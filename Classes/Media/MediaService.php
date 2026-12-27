@@ -48,12 +48,12 @@ final readonly class MediaService
 {
     /**
      * Extensions of the files lean-media handles: images, vector graphics, and video and audio of the MP4 family,
-     * whose index it moves to the front
+     * whose index it moves to the front, and MP3, which it only measures
      *
      * @var list<string>
      */
     public const array EXTENSIONS = [
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'jxl', 'svg', 'mp4', 'm4v', 'mov', 'm4a',
+        'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'jxl', 'svg', 'mp4', 'm4v', 'mov', 'm4a', 'mp3',
     ];
 
     /**

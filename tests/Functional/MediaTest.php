@@ -358,7 +358,13 @@ final class MediaTest extends FunctionalTestCase
             new Response(202, [], self::job('done', $sha256)),
             new Response(200, [], json_encode([
                 'sha256' => $sha256,
-                'analysis' => ['kind' => 'video', 'format' => 'mp4', 'width' => 400, 'height' => 200],
+                'analysis' => [
+                    'kind' => 'video',
+                    'format' => 'mp4',
+                    'width' => 400,
+                    'height' => 200,
+                    'duration' => 63.5,
+                ],
                 'results' => [['recipe' => self::RECIPE, 'errors' => []]],
             ], JSON_THROW_ON_ERROR)),
             new Response(204),
@@ -393,6 +399,11 @@ final class MediaTest extends FunctionalTestCase
         $poster = ltrim((string) $page->querySelector('video')?->getAttribute('poster'), '/');
         $poster = getimagesize(Environment::getPublicPath() . '/' . $poster);
         self::assertSame([400, 200], [$poster[0] ?? null, $poster[1] ?? null]);
+        // So does the duration, which a script shows although the browser loads nothing of the video
+        self::assertNotNull($page->querySelector('video[data-duration="63.5"][preload=metadata]'));
+        $player = str_replace(' />', ' preload="none" />', $player);
+        $page = $this->picture($player, $image, ['video' => $video, 'list' => $list]);
+        self::assertNotNull($page->querySelector('video[preload=none]'));
     }
 
     /**

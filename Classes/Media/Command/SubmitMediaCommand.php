@@ -48,7 +48,7 @@ use TYPO3\CMS\Core\Resource\ResourceFactory;
  * @license   https://spdx.org/licenses/GPL-2.0-or-later.html GPL-2.0-or-later
  * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
  */
-#[AsCommand('twbase:media:submit', 'Queue every image, vector graphic and MP4 file for lean-media')]
+#[AsCommand('twbase:media:submit', 'Queue every image, vector graphic, MP4 and MP3 file for lean-media')]
 final class SubmitMediaCommand extends Command
 {
     /**

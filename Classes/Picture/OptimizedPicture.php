@@ -136,6 +136,18 @@ final readonly class OptimizedPicture
     }
 
     /**
+     * Duration of a video or audio, as lean-media measured it
+     *
+     * @param File $file File of the medium
+     *
+     * @return float|null Seconds, or NULL if there is no result yet
+     */
+    public function duration(File $file): ?float
+    {
+        return $this->defaultResult($file)?->duration();
+    }
+
+    /**
      * The request of a breakpoint
      *
      * @param FileInterface $image      Image, possibly a reference with crop variants
