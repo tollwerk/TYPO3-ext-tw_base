@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+### Hinzugefügt
+
+- `base:picture.whole` und `WholePicture` liefern die Adresse des ganzen Bildes in der größten Breite, ohne Metadaten und nie die des Originals, etwa für strukturierte Daten; ein GIF kann XMP behalten.
+- `base:picture` nimmt `maxWidth` und `maxHeight` für die größte gezeigte Größe, etwa eines Logos.
+- `styles.apart` in der Liste der Bündel nennt eigene Stylesheets für seltene Komponenten; allein Seiten mit einer davon laden sie.
+
+### Geändert
+
+- Die strukturierten Daten eines Videos nennen das Standbild in der bereinigten Fassung statt als Original.
+- `twc:file.attribution` nennt ein Bild in RDFa und in den strukturierten Daten mit der Adresse der bereinigten Fassung statt des Originals. Ein Bild ohne solche Fassung steht in RDFa als namenlose Datei, damit Urheber und Lizenz nicht der Seite gelten.
+- `MediaRepository::find()` merkt sich fertige Ergebnisse von lean-media bis zur nächsten Änderung; eine Seite fragt denselben Stand nur noch einmal ab.
+
 ## 14.0.1 - 2026-12-27
 
 ### Behoben

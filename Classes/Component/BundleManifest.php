@@ -38,15 +38,13 @@ final readonly class BundleManifest
     /**
      * Constructor
      *
-     * @param string|null                         $styleSheet Stylesheet for the whole website
-     * @param list<string>                        $sources    Stylesheets that it replaces
-     * @param array<string, string>               $modules    Names of the bundles by the specifier of a module
-     * @param array<string, array<string, mixed>> $bundles    Bundles by their name
-     * @param array<string, string>               $files      Files with a checksum in their name by their source
+     * @param array<string, list<string>>         $styleSheets Stylesheets that each stylesheet of the bundles replaces
+     * @param array<string, string>               $modules     Names of the bundles by the specifier of a module
+     * @param array<string, array<string, mixed>> $bundles     Bundles by their name
+     * @param array<string, string>               $files       Files with a checksum in their name by their source
      */
     private function __construct(
-        public ?string $styleSheet,
-        public array $sources,
+        public array $styleSheets,
         private array $modules,
         private array $bundles,
         private array $files,
@@ -74,11 +72,18 @@ final readonly class BundleManifest
         }
 
         $styles = self::map(self::map($data)['styles'] ?? null);
-        $file = $styles['file'] ?? null;
+        $styleSheets = [];
+        foreach ([$styles, ...array_values(self::map($styles['apart'] ?? null))] as $bundle) {
+            $bundle = self::map($bundle);
+            if (!\is_string($bundle['file'] ?? null)) {
+                continue;
+            }
+
+            $styleSheets[$bundle['file']] = array_values(self::strings($bundle['sources'] ?? null));
+        }
 
         return new self(
-            \is_string($file) ? $file : null,
-            array_values(self::strings($styles['sources'] ?? null)),
+            $styleSheets,
             self::strings(self::map($data)['modules'] ?? null),
             array_map(self::map(...), self::map(self::map($data)['bundles'] ?? null)),
             self::strings(self::map($data)['files'] ?? null),

@@ -18,7 +18,8 @@
 <f:variable name="object" value="{f:if(condition: '{type} == \'audio\'', then: 'AudioObject', else: 'VideoObject')}" />
 <base:structuredData.register type="{object}" id="{uri}" data="{name: sources.0.alternative, uploadDate: '{date -> f:format.date(format: \'c\')}'}" />
 <f:if condition="{sources.0.description}"><base:structuredData.set id="{uri}" key="description" value="{sources.0.description}" /></f:if>
-<f:if condition="{poster}"><base:structuredData.set id="{uri}" key="thumbnailUrl" value="{base:file.uri(file: poster)}" /></f:if>
+<f:variable name="thumbnail" value="{f:if(condition: poster, then: '{base:picture.whole(image: poster)}')}" />
+<f:if condition="{thumbnail}"><base:structuredData.set id="{uri}" key="thumbnailUrl" value="{thumbnail}" /></f:if>
 <f:variable name="entity" value="{base:structuredData.entityContext.get()}" />
 <f:if condition="{entity}"><base:structuredData.add id="{entity}" key="{type}" value="{'@type': object, '@id': uri}" /></f:if>
 <f:variable name="elements">

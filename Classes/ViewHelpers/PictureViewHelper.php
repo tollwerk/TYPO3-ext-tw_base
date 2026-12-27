@@ -115,6 +115,8 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
             . '"cropVariant", "srcset" and "sizes", which default to those of the image', false, []);
         $this->registerArgument('alt', 'string', 'Alternative text, if it differs from the metadata', false);
         $this->registerArgument('loading', 'string', 'Loading of the image', false, 'lazy');
+        $this->registerArgument('maxWidth', 'int', 'Largest width the image takes, 0 for any', false, 0);
+        $this->registerArgument('maxHeight', 'int', 'Largest height the image takes, 0 for any', false, 0);
     }
 
     /**
@@ -171,8 +173,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         // An image without widths, such as a GIF that TYPO3 leaves as it is, needs neither candidates nor sizes
         $this->tag->addAttribute('srcset', ($sources->srcset === '') ? null : $sources->srcset);
         $this->tag->addAttribute('sizes', ($sources->srcset === '') ? null : $breakpoint->sizes);
-        $this->tag->addAttribute('width', (string) $sources->width);
-        $this->tag->addAttribute('height', (string) $sources->height);
+        $this->addSize($sources->width, $sources->height);
         $markup .= $this->sourceTags($breakpoint, $sources);
         $picture = '<picture>' . $markup . $this->tag->render() . '</picture>';
         // Without the stylesheet, the preview would stand beside the image instead of beneath it
@@ -198,12 +199,31 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         $vector = ($file instanceof File) ? $this->optimized->vector($file) : null;
         $this->tag->addAttribute('src', $vector ?? $this->imageService->getImageUri($image));
         // As for a raster image, width and height keep the place of the graphic free while it loads
-        foreach (['width', 'height'] as $dimension) {
-            $size = $image->getProperty($dimension);
-            $this->tag->addAttribute($dimension, (\is_int($size) && $size > 0) ? (string) $size : null);
-        }
+        [$width, $height] = [$image->getProperty('width'), $image->getProperty('height')];
+        $this->addSize(\is_int($width) ? $width : 0, \is_int($height) ? $height : 0);
 
         return '<picture>' . $this->tag->render() . '</picture>';
+    }
+
+    /**
+     * Width and height of the image, scaled down to the largest ones it may take
+     *
+     * @param integer $width  Width of the file, 0 if unknown
+     * @param integer $height Height of the file, 0 if unknown
+     *
+     * @return void
+     */
+    private function addSize(int $width, int $height): void
+    {
+        $scale = 1;
+        foreach (['maxWidth' => $width, 'maxHeight' => $height] as $limit => $size) {
+            $most = $this->arguments[$limit] ?? 0;
+            $scale = (\is_int($most) && $most > 0 && $size > 0) ? min($scale, $most / $size) : $scale;
+        }
+
+        foreach (['width' => $width, 'height' => $height] as $dimension => $size) {
+            $this->tag->addAttribute($dimension, ($size > 0) ? (string) round($size * $scale) : null);
+        }
     }
 
     /**

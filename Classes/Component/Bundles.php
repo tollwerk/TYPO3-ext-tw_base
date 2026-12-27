@@ -128,7 +128,8 @@ final class Bundles
     }
 
     /**
-     * Put the stylesheet for the whole website into the place of those it has
+     * Put the stylesheets of the bundles into the place of those the page has: the one for the whole website first,
+     * then those for some components alone
      *
      * A stylesheet with attributes, such as "media", stays, as the bundle would lose them.
      *
@@ -141,35 +142,36 @@ final class Bundles
      */
     public function replaceStyleSheets(?ServerRequestInterface $request): void
     {
-        $manifest = $this->manifest($request);
-        if (null === $manifest?->styleSheet) {
-            return;
-        }
-
-        $replaced = false;
+        $present = [];
         foreach ($this->assetCollector->getStyleSheets() as $identifier => $styleSheet) {
-            if (
-                !\is_array($styleSheet)
-                || [] !== ($styleSheet['attributes'] ?? [])
-                || !\in_array($styleSheet['source'] ?? null, $manifest->sources, true)
-            ) {
+            if (!\is_array($styleSheet) || [] !== ($styleSheet['attributes'] ?? [])) {
                 continue;
             }
 
-            $this->assetCollector->removeStyleSheet((string) $identifier);
-            $replaced = true;
+            $present[(string) $identifier] = $styleSheet['source'] ?? null;
         }
 
-        if (!$replaced) {
-            return;
-        }
+        foreach ($this->manifest($request)->styleSheets ?? [] as $file => $sources) {
+            $replaced = array_keys(array_filter(
+                $present,
+                static fn(mixed $source): bool => \in_array($source, $sources, true),
+            ));
+            if ([] === $replaced) {
+                // A page without these components needs none of their styles
+                continue;
+            }
 
-        $this->assetCollector->addStyleSheet(
-            self::PREFIX . 'styles',
-            'URI:' . $this->address($manifest->styleSheet, $request),
-            [],
-            ['priority' => true],
-        );
+            foreach ($replaced as $identifier) {
+                $this->assetCollector->removeStyleSheet((string) $identifier);
+            }
+
+            $this->assetCollector->addStyleSheet(
+                self::PREFIX . 'styles:' . $file,
+                'URI:' . $this->address($file, $request),
+                [],
+                ['priority' => true],
+            );
+        }
     }
 
     /**

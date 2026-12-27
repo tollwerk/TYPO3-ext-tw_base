@@ -1,0 +1,17 @@
+{
+    "styles": {
+        "file": "EXT:tw_base_components/Resources/Public/Bundles/site.AAAA1111.css",
+        "sources": [
+            "EXT:tw_base_components/Resources/Public/Components/Test/Page/Page.css",
+            "EXT:tw_base_components/Resources/Public/Components/Test/Item/Item.css"
+        ],
+        "apart": [
+            {
+                "file": "EXT:tw_base_components/Resources/Public/Bundles/list.EEEE5555.css",
+                "sources": [
+                    "EXT:tw_base_components/Resources/Public/Components/Test/List/List.css"
+                ]
+            }
+        ]
+    }
+}

@@ -44,7 +44,7 @@ ExtensionManagementUtility::addFieldsToPalette('tt_content', 'headers', 'tx_twba
 
 `base:file.attribution` liefert die Urheberangabe einer Datei oder einer Referenz darauf als `Attribution`: Urheberin oder Urheber mit Adresse, Quelle, Jahr und Lizenz mit Name und Adresse; ohne Urheber und Lizenz NULL. `base:file.uri` liefert die absolute Adresse des Originals, nicht die einer verarbeiteten Kopie; mit `absolute: 0` beginnt sie mit `/`, etwa für die Quellen eines Videos. `base:file.size` liefert Breite und Höhe eines Mediums als `{width, height}`, sobald lean-media es analysiert hat, sonst NULL; TYPO3 selbst kennt die Größe eines Videos nicht.
 
-Die Komponente `twc:file.attribution` zeigt die Angabe sichtbar, etwa in der Bildunterschrift: „Source: images.example.org, Ada Lovelace, 2019, CC BY 4.0“. Quelle, Urheber und Lizenz sind verlinkt, wo sie eine Adresse im Web haben (`http` oder `https`); jeder Wert der Metadaten und der Titel sind maskiert. Das Markup trägt RDFa nach Creative Commons über die Datei (`about`): `cc:attributionName` und `cc:attributionURL` für den Urheber, `dc:dateCopyrighted` für das Jahr und `rel="license"` für die Lizenz. In den strukturierten Daten der Seite lernt das Bild der Datei (`ImageObject` mit ihrer Adresse als `@id`) dasselbe als `author`, `creator`, `copyrightHolder`, `copyrightYear`, `license` und `sameAs`. Ohne Urheber und Lizenz rendert die Komponente nichts. `class` ergänzt Klassen, etwa für die Größe der Schrift.
+Die Komponente `twc:file.attribution` zeigt die Angabe sichtbar, etwa in der Bildunterschrift: „Source: images.example.org, Ada Lovelace, 2019, CC BY 4.0“. Quelle, Urheber und Lizenz sind verlinkt, wo sie eine Adresse im Web haben (`http` oder `https`); jeder Wert der Metadaten und der Titel sind maskiert. Das Markup trägt RDFa nach Creative Commons über die Datei (`about`): `cc:attributionName` und `cc:attributionURL` für den Urheber, `dc:dateCopyrighted` für das Jahr und `rel="license"` für die Lizenz. Ein Bild steht dort mit der Adresse der bereinigten Fassung aus `base:picture.whole`, nie mit der des Originals. In den strukturierten Daten der Seite lernt das Bild der Datei (`ImageObject` mit derselben Adresse als `@id`) dasselbe als `author`, `creator`, `copyrightHolder`, `copyrightYear`, `license` und `sameAs`. Ohne Urheber und Lizenz rendert die Komponente nichts. `class` ergänzt Klassen, etwa für die Größe der Schrift.
 
 ## Video und Audio
 
@@ -107,7 +107,13 @@ config.tx_twbase.bundles = EXT:sitepackage/Resources/Private/Bundles/manifest.js
 {
     "styles": {
         "file": "EXT:sitepackage/Resources/Public/Bundles/site.9F3K2M7Q.css",
-        "sources": ["EXT:sitepackage/Resources/Public/Components/Event/Teaser/Teaser.css"]
+        "sources": ["EXT:sitepackage/Resources/Public/Components/Event/Teaser/Teaser.css"],
+        "apart": [
+            {
+                "file": "EXT:sitepackage/Resources/Public/Bundles/player.5D8WN3EB.css",
+                "sources": ["EXT:sitepackage/Resources/Public/Components/Player/Player.css"]
+            }
+        ]
     },
     "modules": {
         "@tollwerk/tw-base/JavaScript/enhance.js": "core",
@@ -126,7 +132,7 @@ config.tx_twbase.bundles = EXT:sitepackage/Resources/Private/Bundles/manifest.js
 }
 ```
 
-- **Stylesheets:** Das gemeinsame Stylesheet ersetzt jedes, das es enthält, auch eines aus `f:asset.css`. Ein Stylesheet mit eigenen Attributen wie `media` und eines, das nicht in der Liste steht, bleiben daneben stehen.
+- **Stylesheets:** Das gemeinsame Stylesheet ersetzt jedes, das es enthält, auch eines aus `f:asset.css`. Ein Stylesheet mit eigenen Attributen wie `media` und eines, das nicht in der Liste steht, bleiben daneben stehen. `apart` nennt, falls vorhanden, eigene Stylesheets für seltene Komponenten; allein Seiten mit einer davon laden sie, nach dem gemeinsamen.
 - **Module:** Jedes Bündel steht einmal je Seite im Kopf, als Datei mit `async` und seinem Rang oder mit `code` in der Seite selbst. Ein Modul außerhalb der Liste lädt wie ohne Bündel über die Import Map. Ein Template meldet ein weiteres Modul mit `<base:script.module name="…" />` an, da `f:asset.module` die Bündel nicht kennt.
 - **Adressen** der Bündel haben keine Version als Parameter: Die Module importieren einander ohne sie, und eine zweite Adresse führte dasselbe Modul ein zweites Mal aus. Eine Änderung braucht deshalb einen neuen Namen, etwa mit einer Prüfsumme.
 - **Weitere Dateien:** `{base:resource.uri(path: 'EXT:…')}` nennt die Adresse der Kopie aus `files`, sonst die der Datei selbst mit ihrer Version.
@@ -253,9 +259,11 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'] = [
       breakpoints="{0: {media: '(max-width: 32em)', cropVariant: 'square', srcset: '512w'}}" />
   ```
 
+- **Größte Maße:** `maxWidth` und `maxHeight` begrenzen Breite und Höhe, die das Bild auf der Seite einnimmt, etwa für Logos nebeneinander; das Seitenverhältnis bleibt.
 - **Vorschaugrafik:** Liegt für den Ausschnitt des Bildes eine Vorschaugrafik vor, steht sie als SVG im HTML unter dem Bild, bis das Bild sie verdeckt; für Hilfstechnik ist sie verborgen. `base:picture` baut sie dafür aus ihren Formen und deren Werten neu auf, ohne Kennung, Filter, Verweis, Skript und Stil, und meldet das Stylesheet `Picture.css` beim AssetCollector an, das sie weichzeichnet. Die Hülle `span.Picture` liegt mit der Grundlinie des Bildes in der Zeile, wie das `picture` allein. Mit `config.tx_twbase.resources = 0` bleiben Vorschau und Stylesheet weg, denn ohne Stylesheet stünde die Vorschau neben dem Bild. Allein das Bild fordert eine Vorschau an; unter dem Ausschnitt eines Breakpoints liegt die Vorschau des Ausschnitts des Bildes.
 - **Qualität:** Ohne `target` rechnet lean-media jedes Foto auf die wahrgenommene Qualität eines JPEG der Stufe 85, rund 84 Punkte nach SSIMULACRA 2. Ein eigenes Ziel gilt allein für Fotos; Grafiken behalten ihre 90 Punkte, das verlangt lean-media ab `22905f3`. Eine Änderung des Ziels ändert das Rezept: Jede Seite fordert ihre Bilder neu an, sobald sie neu entsteht, also nach dem Leeren oder Ablauf des Seitencaches, und `twbase:media:submit` stellt alle Dateien neu ein. Auch Vektorgrafiken, Video und Audio laufen dann erneut durch lean-media, mit demselben Ergebnis. Die Aufträge des alten Rezepts bleiben mit ihren Dateien stehen, bis sich die Datei ändert, und `twbase:media:status` zählt sie mit.
 - **Einzelnes Bild:** `base:picture.uri` liefert die Adresse eines Bildes in höchstens einer Breite, für ein Attribut mit einem Bild wie das Standbild eines Videos: `{base:picture.uri(image: poster, width: 1920, height: 1080)}`. Eine Höhe schneidet das Bild mittig auf das Verhältnis von Breite und Höhe zu, es sei denn, es weicht um weniger als ein Pixel davon ab. Die Adresse nennt die Rückfallfassung von lean-media, bis dahin das von TYPO3 verarbeitete Bild.
+- **Bild für Maschinen:** `{base:picture.whole(image: image)}` liefert für strukturierte Daten die vollständige Adresse des ganzen Bildes in der größten Breite aus `widths`, ohne Metadaten wie den Ort der Aufnahme und nie die des Originals; allein ein GIF kann XMP behalten. Eine Vektorgrafik steht dort mit der von SVGO optimierten Fassung. Bis zum Ergebnis von lean-media verarbeitet TYPO3 das Bild, ein kleines als WebP; geht auch das nicht, bleibt die Adresse leer. In PHP liefert sie `Tollwerk\TwBase\Picture\WholePicture`.
 - **Version von lean-media:** Die Quittung braucht `DELETE /media/{sha256}/results/{recipe}`; ein älterer Dienst löscht seine Ergebnisse nicht, und jede Quittung steht als Warnung im Log.
 
 ## Entwicklung

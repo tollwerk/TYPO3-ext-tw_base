@@ -507,6 +507,42 @@ final class MediaTest extends FunctionalTestCase
     }
 
     /**
+     * Machines get the widest of the widths for every file at a complete address, not a wider one the result also has
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function machinesGetTheWholeImage(): void
+    {
+        $file = $this->add('photo.png');
+        $sha256 = (string) hash_file('sha256', $this->path($file));
+        $result = self::infoDocument($sha256)['results'][0];
+        $this->get(MediaRepository::class)->update((int) $this->field('uid', 0), [
+            'state' => 'done',
+            'sha256' => $sha256,
+            'recipe' => self::RECIPE,
+            'result' => json_encode($result, JSON_THROW_ON_ERROR),
+        ]);
+        $path = 'media/' . substr($sha256, 0, 2) . '/' . $sha256 . '/' . self::RECIPE . '/';
+        GeneralUtility::mkdir_deep(Environment::getPublicPath() . '/' . $path);
+        $sizes = [
+            '320.png' => 900, '320.webp' => 300, '320.avif' => 200, '640.png' => 2000, '640.webp' => 600,
+            '640.avif' => 500, '800.png' => 3000,
+        ];
+        foreach ($sizes as $name => $bytes) {
+            file_put_contents(Environment::getPublicPath() . '/' . $path . 'default-' . $name, str_repeat('x', $bytes));
+        }
+
+        file_put_contents(Environment::getPublicPath() . '/' . $path . 'preview.svg', self::preview());
+        $page = $this->picture('<p>{base:picture.whole(image: image)}</p>', $file);
+        // The folder outlives the test, and another one fetches the same files
+        GeneralUtility::rmdir(Environment::getPublicPath() . '/media/' . substr($sha256, 0, 2), true);
+        self::assertSame('http://localhost/' . $path . 'default-640.png', $page->querySelector('p')?->textContent);
+    }
+
+    /**
      * A refusal of lean-media fails the row at once, a service that does not answer is asked again later
      *
      * @return void
@@ -598,7 +634,7 @@ final class MediaTest extends FunctionalTestCase
      *
      * @param string $sha256 Hash of the medium
      *
-     * @return array<string, mixed>
+     * @return array{sha256: string, results: array{array<string, mixed>}}
      *
      * @throws Throwable If the instance of TYPO3 fails
      */

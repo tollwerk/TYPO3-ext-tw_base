@@ -23,10 +23,13 @@ use InvalidArgumentException;
 use JsonException;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use RuntimeException;
 use Tollwerk\TwBase\Component\Bundles;
 use Tollwerk\TwBase\Link\LinkInfoFactory;
+use Tollwerk\TwBase\Picture\WholePicture;
 use Tollwerk\TwBase\StructuredData\StructuredDataGraph;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
@@ -427,6 +430,7 @@ final class ViewHelpersTest extends FunctionalTestCase
      * @throws ContainerExceptionInterface If a service is missing
      * @throws InvalidArgumentException If the request is invalid
      * @throws JsonException If the graph cannot be encoded
+     * @throws RuntimeException If the storage of the image cannot be found
      */
     public function testAttributionComponent(): void
     {
@@ -442,7 +446,10 @@ final class ViewHelpersTest extends FunctionalTestCase
 
         $attribution = $page->querySelector('div.Attribution.Credit');
         self::assertInstanceOf(Element::class, $attribution);
-        self::assertSame('http://localhost/fileadmin/credit.png', $attribution->getAttribute('about'));
+        // Never the original, whose metadata may name a place or a device
+        $address = $this->get(WholePicture::class)->uri($image, $this->request());
+        self::assertStringStartsWith('http://localhost/fileadmin/_processed_/', $address);
+        self::assertSame($address, $attribution->getAttribute('about'));
         self::assertSame(
             'dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#',
             $attribution->getAttribute('prefix'),
@@ -465,7 +472,7 @@ final class ViewHelpersTest extends FunctionalTestCase
         );
         self::assertSame(
             '{"@context":"https://schema.org","@graph":[{"@type":"ImageObject",'
-            . '"@id":"http://localhost/fileadmin/credit.png","contentUrl":"http://localhost/fileadmin/credit.png",'
+            . '"@id":"' . $address . '","contentUrl":"' . $address . '",'
             . '"author":"Ada \\u0026 Co","creator":"Ada \\u0026 Co","copyrightHolder":"Ada \\u0026 Co",'
             . '"copyrightYear":2019,'
             . '"license":"https://creativecommons.org/licenses/by-nd/4.0/legalcode",'
@@ -495,6 +502,15 @@ final class ViewHelpersTest extends FunctionalTestCase
         );
         self::assertCount(0, $page->querySelectorAll('a'));
         self::assertNotNull($page->querySelector('span[property="cc:attributionName"]'));
+
+        // An image without a copy is a nameless file, lest the licence count for the page
+        $broken = $this->file('broken.png');
+        file_put_contents($this->instancePath . '/fileadmin/broken.png', 'no image');
+        $broken->getMetaData()->add(['creator' => 'Ada'])->save();
+        self::assertSame(
+            '[_:file-' . $broken->getUid() . ']',
+            $this->attribution($broken)->querySelector('.Attribution')?->getAttribute('about'),
+        );
 
         $unknown = $this->file('unknown.png');
         $unknown->getMetaData()->add(['source' => 'https://images.example.org/unknown'])->save();
@@ -553,6 +569,7 @@ final class ViewHelpersTest extends FunctionalTestCase
      * @throws ContainerExceptionInterface If a service is missing
      * @throws InvalidArgumentException If the request is invalid
      * @throws JsonException If the graph is no JSON
+     * @throws RuntimeException If the storage of the still image cannot be found
      */
     public function testPlayerOfAVideo(): void
     {
@@ -588,12 +605,14 @@ final class ViewHelpersTest extends FunctionalTestCase
 
         $host = 'http://localhost/fileadmin/';
         $graph = json_decode($this->get(StructuredDataGraph::class)->toJson(), true, 8, JSON_THROW_ON_ERROR);
+        $thumbnail = $this->get(WholePicture::class)->uri($this->file('clip.png'), $this->request());
+        self::assertStringStartsWith($host . '_processed_/', $thumbnail);
         self::assertSame(['@context' => 'https://schema.org', '@graph' => [[
             '@type' => 'VideoObject',
             '@id' => $host . 'clip.mp4',
             'name' => 'Clip <b>&</b> more',
             'uploadDate' => '1970-01-01T00:00:00+00:00',
-            'thumbnailUrl' => $host . 'clip.png',
+            'thumbnailUrl' => $thumbnail,
             'contentUrl' => [$host . 'clip.mp4'],
             'encoding' => [
                 ['@type' => 'MediaObject', 'contentUrl' => $host . 'clip.mp4', 'encodingFormat' => 'video/mp4'],
@@ -730,6 +749,30 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * The address of a whole image for machines is never that of the original, also for an image that TYPO3 has nothing
+     * to do for; the crop of a reference does not count, and a graphic that nothing converts has no address
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testAddressOfAWholeImageIsNotTheOriginal(): void
+    {
+        $image = $this->file('place.png');
+        $crop = json_encode(['default' => ['cropArea' => ['x' => 0, 'y' => 0, 'width' => 0.5, 'height' => 0.5]]]);
+        $page = $this->document(<<<'HTML'
+            <p>{base:picture.whole(image: image)}</p><p>{base:picture.whole(image: reference)}</p>
+            HTML, ['image' => $image, 'reference' => $this->reference($image, ['crop' => $crop])]);
+
+        $uri = (string) $page->querySelector('p')?->textContent;
+        self::assertMatchesRegularExpression('#^http://localhost/.+/_processed_/.+\.webp$#', $uri);
+        self::assertSame($uri, $page->querySelector('p + p')?->textContent);
+        $size = getimagesize($this->instancePath . parse_url($uri, PHP_URL_PATH));
+        self::assertSame([800, 600], \is_array($size) ? \array_slice($size, 0, 2) : null);
+    }
+
+    /**
      * TYPO3 keeps the first frame of an animation alone, so a GIF without crop stays as it is
      *
      * @return void
@@ -809,6 +852,29 @@ final class ViewHelpersTest extends FunctionalTestCase
         $img = $page->querySelector('img');
         self::assertSame('', $img?->getAttribute('alt'));
         self::assertStringEndsWith('/logo.svg', (string) $img->getAttribute('src'));
+    }
+
+    /**
+     * The largest width and height scale the size of an image down and never up, both with their ratio
+     *
+     * @param string       $name     File
+     * @param string       $limits   Largest width and height
+     * @param list<string> $expected Width and height
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    #[TestWith(['photo.png', 'maxWidth="400" maxHeight="150"', ['200', '150']])]
+    #[TestWith(['logo.svg', 'maxWidth="5" maxHeight="8"', ['5', '5']])]
+    #[TestWith(['logo.svg', 'maxWidth="160" maxHeight="120"', ['10', '10']])]
+    public function testPictureHasALargestSize(string $name, string $limits, array $expected): void
+    {
+        $template = '<base:picture image="{image}" alt="" ' . $limits . ' />';
+        $img = $this->document($template, ['image' => $this->file($name)])->querySelector('img');
+
+        self::assertSame($expected, [$img?->getAttribute('width'), $img?->getAttribute('height')]);
     }
 
     /**

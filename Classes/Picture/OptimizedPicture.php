@@ -124,6 +124,23 @@ final readonly class OptimizedPicture
     }
 
     /**
+     * Address of the widest file of the whole image, prepared for every image without a request of a page
+     *
+     * @param File    $file  File of the image
+     * @param integer $width Largest width, as the result may hold wider files that a page asked for
+     *
+     * @return string|null Address, or NULL if there is no result yet
+     */
+    public function whole(File $file, int $width): ?string
+    {
+        $result = $this->defaultResult($file);
+        $renditions = $result?->renditions(MediaRequest::WHOLE, $width) ?? [];
+        $largest = end($renditions);
+
+        return ($largest === false) ? null : $result?->url($largest['fallback']['file']);
+    }
+
+    /**
      * Width and height of a medium, such as a video, as lean-media measured them
      *
      * @param File $file File of the medium

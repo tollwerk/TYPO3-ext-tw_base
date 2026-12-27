@@ -4,12 +4,17 @@
 <f:comment>
     Attribution of a file: source, creator, year and licence, each linked where it has an address, as Creative Commons
     describes it in RDFa about the file. The image of the file in the structured data of the page learns the same.
+    Both name an image by its copy without metadata, never by the original, which may hold a place or a device.
     Without creator and licence, the file needs no attribution and nothing renders. Fluid escapes no value inside the
     children of f:variable, so each part escapes its values itself.
 </f:comment>
 <f:variable name="attribution" value="{base:file.attribution(file: file)}" />
 <f:if condition="{attribution}">
-    <f:variable name="uri" value="{base:file.uri(file: file)}" />
+    <f:comment>2 is the type of images, here of a file or a reference and of a reference in a model of Extbase</f:comment>
+    <f:if condition="{file.type} == 2 || {file.originalResource.type} == 2">
+        <f:then><f:variable name="uri" value="{base:picture.whole(image: file)}" /></f:then>
+        <f:else><f:variable name="uri" value="{base:file.uri(file: file)}" /></f:else>
+    </f:if>
     <f:variable name="source" value="" />
     <f:if condition="{attribution.source}">
         <f:variable name="link" value="{base:link.info(typolink: attribution.source)}" />
@@ -22,10 +27,8 @@
     <f:variable name="items">{source -> f:format.raw()}<f:if condition="{creator} && {source}">, </f:if>{creator -> f:format.raw()}<f:if condition="{year} && ({source} || {creator})">, </f:if>{year -> f:format.raw()}<f:if condition="{license} && ({source} || {creator} || {year})">, </f:if>{license -> f:format.raw()}</f:variable>
     <f:variable name="prefix"><f:if condition="{title}">{title -> f:format.htmlspecialchars()}, </f:if>{f:translate(key: 'LLL:EXT:tw_base/Resources/Private/Language/locallang.xlf:attribution.source') -> f:format.htmlspecialchars()}</f:variable>
     <f:comment>The items are markup of the parts, see above, and the prefix holds the escaped title and label</f:comment>
-    <f:if condition="{uri}">
-        <f:then><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#" about="{uri}">{prefix -> f:format.raw()} {items -> f:format.raw()}</div></f:then>
-        <f:else><div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#">{prefix -> f:format.raw()} {items -> f:format.raw()}</div></f:else>
-    </f:if>
+    <f:comment>Without an address the statements are about a nameless file, as they would be about the page otherwise</f:comment>
+    <div class="Attribution {class}" prefix="dc: http://purl.org/dc/terms/ cc: http://creativecommons.org/ns#" about="{f:if(condition: uri, then: uri, else: '[_:file-{file.uid}]')}">{prefix -> f:format.raw()} {items -> f:format.raw()}</div>
     <f:if condition="{uri}">
         <base:structuredData.register type="ImageObject" id="{uri}" data="{contentUrl: uri}" />
         <f:if condition="{attribution.creator}">

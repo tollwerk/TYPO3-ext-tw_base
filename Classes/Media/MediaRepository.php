@@ -39,7 +39,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * @license   https://spdx.org/licenses/GPL-2.0-or-later.html GPL-2.0-or-later
  * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
  */
-final readonly class MediaRepository
+final class MediaRepository
 {
     /**
      * Table
@@ -49,11 +49,18 @@ final readonly class MediaRepository
     public const string TABLE = 'tx_twbase_media';
 
     /**
+     * Finished rows that a page has asked for, by file, content and request, as it asks for some several times
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    private array $done = [];
+
+    /**
      * Constructor
      *
      * @param ConnectionPool $connections Database connections
      */
-    public function __construct(private ConnectionPool $connections) {}
+    public function __construct(private readonly ConnectionPool $connections) {}
 
     /**
      * The row of a file, its content and a request
@@ -69,7 +76,16 @@ final readonly class MediaRepository
     public function find(int $file, string $sha1, string $request): ?array
     {
         $criteria = ['file' => $file, 'sha1' => $sha1, 'request' => $request];
+        $key = implode(' ', $criteria);
+        if (isset($this->done[$key])) {
+            return $this->done[$key];
+        }
+
         $row = $this->connection()->select(['*'], self::TABLE, $criteria)->fetchAssociative();
+        // Any other state changes soon, and a worker lives on
+        if (($row !== false) && (($row['state'] ?? null) === 'done')) {
+            $this->done[$key] = $row;
+        }
 
         return ($row === false) ? null : $row;
     }
@@ -216,6 +232,7 @@ final readonly class MediaRepository
      */
     public function remove(int $uid): void
     {
+        $this->done = [];
         $this->connection()->delete(self::TABLE, ['uid' => $uid]);
     }
 
@@ -231,6 +248,7 @@ final readonly class MediaRepository
      */
     public function update(int $uid, array $fields): void
     {
+        $this->done = [];
         $this->connection()->update(self::TABLE, [...$fields, 'tstamp' => time()], ['uid' => $uid]);
     }
 

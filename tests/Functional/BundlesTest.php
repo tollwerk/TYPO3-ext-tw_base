@@ -212,6 +212,31 @@ final class BundlesTest extends FunctionalTestCase
     }
 
     /**
+     * The stylesheet for some components alone follows that of the website, and only a page with them has it
+     *
+     * @param string       $component Component besides the page
+     * @param list<string> $expected  Stylesheets
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the address is invalid
+     * @throws RuntimeException If the folder of the site cannot be created
+     */
+    #[Test]
+    #[TestWith(['<twc:test.list label="Tasks" />', ['site.AAAA1111.css', 'list.EEEE5555.css']])]
+    #[TestWith(['<twc:test.item title="One" />', ['site.AAAA1111.css']])]
+    public function someComponentsHaveAStylesheetOfTheirOwn(string $component, array $expected): void
+    {
+        $this->site(<<<TYPOSCRIPT
+            page.10.template.value = <twc:test.page>{$component}</twc:test.page>
+            config.tx_twbase.bundles = EXT:tw_base_components/Resources/Private/Bundles/apart.json
+            TYPOSCRIPT);
+
+        self::assertSame($expected, $this->names($this->page(), 'head > link[rel=stylesheet]', 'href'));
+    }
+
+    /**
      * A stylesheet with an attribute stays beside the bundle, which would lose it
      *
      * @return void
