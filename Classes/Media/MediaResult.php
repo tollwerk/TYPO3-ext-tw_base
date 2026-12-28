@@ -56,11 +56,11 @@ final readonly class MediaResult
 
     /**
      * Pattern of a file name as lean-media writes it, so that no name leaves the folder, hides as a dot file or runs
-     * as a script, and none breaks a "srcset"
+     * as a script, and none breaks a "srcset"; without the copy of an animated GIF, which no page shows
      *
      * @var string
      */
-    private const string NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\\.(jpg|png|gif|webp|avif|jxl|svg|mp4|m4v|m4a|mov|webm)$/';
+    private const string NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\\.(jpg|png|webp|avif|jxl|svg|mp4|m4v|m4a|mov|webm)$/';
 
     /**
      * Constructor

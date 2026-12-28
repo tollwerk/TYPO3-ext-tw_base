@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+### Hinzugefügt
+
+- `twc:media.player` nennt Breite und Höhe eines Videos, sobald lean-media es gemessen hat. Der Browser hält damit den Platz frei, bevor das Standbild geladen ist.
+
+### Behoben
+
+- Die unveränderte Kopie, die lean-media zu einem animierten GIF liefert, landet nicht mehr im Ordner der optimierten Medien. Keine Seite zeigt sie.
+
 ## 14.2.0 - 2026-12-28
 
 ### Hinzugefügt

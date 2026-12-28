@@ -401,6 +401,8 @@ final class MediaTest extends FunctionalTestCase
         self::assertSame([400, 200], [$poster[0] ?? null, $poster[1] ?? null]);
         // So does the duration, which a script shows although the browser loads nothing of the video
         self::assertNotNull($page->querySelector('video[data-duration="63.5"][preload=metadata]'));
+        // The page keeps the place of the video before its still image is there
+        self::assertNotNull($page->querySelector('video[width="400"][height="200"]'));
         $player = str_replace(' />', ' preload="none" />', $player);
         $page = $this->picture($player, $image, ['video' => $video, 'list' => $list]);
         self::assertNotNull($page->querySelector('video[preload=none]'));
@@ -545,7 +547,8 @@ final class MediaTest extends FunctionalTestCase
         ]);
         $folder = 'media/' . substr($sha256, 0, 2) . '/' . $sha256 . '/' . self::RECIPE . '/';
         GeneralUtility::mkdir_deep(Environment::getPublicPath() . '/' . $folder);
-        foreach ([$still, ...$videos] as ['file' => $name, 'bytes' => $bytes]) {
+        // The copy of the GIF is no part of the result
+        foreach ($videos as ['file' => $name, 'bytes' => $bytes]) {
             file_put_contents(Environment::getPublicPath() . '/' . $folder . $name, str_repeat('x', $bytes));
         }
 
