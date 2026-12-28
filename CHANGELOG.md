@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+## 14.3.0 - 2026-12-29
+
 ### Hinzugefügt
 
 - `twc:media.player` nennt Breite und Höhe eines Videos, sobald lean-media es gemessen hat. Der Browser hält damit den Platz frei, bevor das Standbild geladen ist.
