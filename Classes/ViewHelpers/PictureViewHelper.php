@@ -170,7 +170,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         }
 
         $this->tag->addAttribute('src', $sources->src);
-        // An image without widths, such as a GIF that TYPO3 leaves as it is, needs neither candidates nor sizes
+        // An image without widths, as the crawler renders it, needs neither candidates nor sizes
         $this->tag->addAttribute('srcset', ($sources->srcset === '') ? null : $sources->srcset);
         $this->tag->addAttribute('sizes', ($sources->srcset === '') ? null : $breakpoint->sizes);
         $this->addSize($sources->width, $sources->height);

@@ -28,7 +28,8 @@ use TYPO3\CMS\Extbase\Service\ImageService;
  * The files of a breakpoint from the image processing of TYPO3
  *
  * A source for each further format TYPO3 writes, in the order given, and the original format as fallback, each in
- * the widths of the descriptors. No candidate is wider than the image or its crop.
+ * the widths of the descriptors. No candidate is wider than the image or its crop. A GIF comes as PNG with its first
+ * frame, as a picture never moves by itself; base:file.animation has its animation.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -70,11 +71,6 @@ final readonly class ProcessedPicture
     public function sources(FileInterface $image, Breakpoint $breakpoint, string $formats): ?PictureSources
     {
         $area = $breakpoint->area($image);
-        if ($area->isEmpty() && (strtolower($image->getExtension()) === 'gif')) {
-            // TYPO3 keeps the first frame of an animation alone: a GIF without crop stays as it is, as in tw_base 4.x
-            return $this->original($image);
-        }
-
         $crop = $area->isEmpty() ? null : $area->makeAbsoluteBasedOnFile($image);
         // Even if TYPO3 scales images up, no candidate is wider than the image or its area
         $maxWidth = (int) round($crop?->getWidth() ?? (float) self::text($image->getProperty('width')));
@@ -91,7 +87,9 @@ final readonly class ProcessedPicture
             $sources[$type] = $srcset->generateSrcset();
         }
 
-        $srcset = $this->srcset($image, $breakpoint, $crop, $maxWidth, null)
+        // TYPO3 leaves a GIF in its own width as it is, with every frame, and keeps the first one in another format
+        $still = (strtolower($image->getExtension()) === 'gif') ? 'png' : null;
+        $srcset = $this->srcset($image, $breakpoint, $crop, $maxWidth, $still)
             ?? throw new ViewHelperException('The image cannot be processed', 1795868381);
         $widths = array_map(
             static fn(SrcsetCandidate $candidate): int => $candidate->getCalculatedWidth(),
@@ -101,6 +99,7 @@ final readonly class ProcessedPicture
             ...(($widths === []) ? [] : ['width' => max($widths)]),
             ...(($maxWidth > 0) ? ['maxWidth' => $maxWidth] : []),
             'crop' => $crop,
+            ...(($still === null) ? [] : ['fileExtension' => $still]),
         ]);
         $src = $this->imageService->getImageUri($fallback);
 
@@ -111,26 +110,6 @@ final readonly class ProcessedPicture
             $srcset->generateSrcset(),
             (int) self::text($fallback->getProperty('width')),
             (int) self::text($fallback->getProperty('height')),
-        );
-    }
-
-    /**
-     * The image itself, without further formats and widths
-     *
-     * @param FileInterface $image Image
-     *
-     * @return PictureSources|null Image, or NULL if it has no public address
-     */
-    private function original(FileInterface $image): ?PictureSources
-    {
-        $src = $this->imageService->getImageUri($image);
-
-        return ($src === '') ? null : new PictureSources(
-            [],
-            $src,
-            '',
-            (int) self::text($image->getProperty('width')),
-            (int) self::text($image->getProperty('height')),
         );
     }
 

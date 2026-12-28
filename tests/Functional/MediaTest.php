@@ -507,6 +507,60 @@ final class MediaTest extends FunctionalTestCase
     }
 
     /**
+     * An animated GIF gives its videos, the smallest first, once lean-media has written them, and asks for them until
+     * then; a file that is a video comes as it is, and anything else gives nothing. The picture of the GIF is no GIF
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function animationsAreVideos(): void
+    {
+        // One transparent pixel
+        $pixel = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        $gif = $this->add('moving.gif', base64_decode($pixel, true));
+        $clip = $this->add('clip.mp4', (string) file_get_contents(__DIR__ . '/Fixtures/Media/clip.mp4'));
+        $template = '<f:for each="{base:file.animation(files: files, width: 1200)}" as="source">'
+            . '<source src="{source.uri}" type="{source.type}"></f:for>';
+        $files = ['files' => [$gif, $this->add('text.txt')]];
+        self::assertCount(0, $this->picture($template, $gif, $files)->querySelectorAll('source'));
+        self::assertCount(3, $this->rows());
+        self::assertStringEndsWith('"preview":false,"video":1200}', $this->field('spec', 2));
+
+        $sha256 = (string) hash_file('sha256', $this->path($gif));
+        $still = ['file' => 'default-1.gif', 'format' => 'gif', 'bytes' => 9];
+        $videos = [
+            ['file' => 'video-2.webm', 'format' => 'vp9', 'bytes' => 3],
+            ['file' => 'video-2.mp4', 'format' => 'av1', 'bytes' => 4],
+        ];
+        $this->get(MediaRepository::class)->update((int) $this->field('uid', 2), [
+            'state' => 'done',
+            'sha256' => $sha256,
+            'recipe' => self::RECIPE,
+            'result' => json_encode([
+                'renditions' => [['crop' => 'default', 'width' => 1, 'height' => 1, 'fallback' => $still]],
+                'video' => ['width' => 2, 'height' => 2, 'variants' => $videos],
+            ], JSON_THROW_ON_ERROR),
+        ]);
+        $folder = 'media/' . substr($sha256, 0, 2) . '/' . $sha256 . '/' . self::RECIPE . '/';
+        GeneralUtility::mkdir_deep(Environment::getPublicPath() . '/' . $folder);
+        foreach ([$still, ...$videos] as ['file' => $name, 'bytes' => $bytes]) {
+            file_put_contents(Environment::getPublicPath() . '/' . $folder . $name, str_repeat('x', $bytes));
+        }
+
+        $sources = $this->picture($template, $gif, ['files' => [$clip, $gif]])->querySelectorAll('source');
+        self::assertCount(3, $sources);
+        self::assertStringEndsWith($folder . 'video-2.webm', (string) $sources->item(0)?->getAttribute('src'));
+        self::assertSame('video/webm; codecs=vp9', $sources->item(0)?->getAttribute('type'));
+        self::assertSame('video/mp4; codecs=av01.0.08M.10', $sources->item(1)?->getAttribute('type'));
+        $source = $sources->item(2);
+        self::assertStringEndsWith('fileadmin' . $clip->getIdentifier(), (string) $source?->getAttribute('src'));
+        self::assertSame('video/mp4', $source?->getAttribute('type'));
+        GeneralUtility::rmdir(Environment::getPublicPath() . '/media/' . substr($sha256, 0, 2), true);
+    }
+
+    /**
      * Machines get the widest of the widths for every file at a complete address, not a wider one the result also has
      *
      * @return void

@@ -269,6 +269,20 @@ final readonly class MediaService
     }
 
     /**
+     * Request of the video of an animated GIF
+     *
+     * @param integer $width Largest width
+     *
+     * @return MediaRequest
+     *
+     * @throws UnexpectedValueException Never, the request has no widths
+     */
+    public function animationRequest(int $width): MediaRequest
+    {
+        return new MediaRequest(MediaRequest::WHOLE, null, [], false, video: $width);
+    }
+
+    /**
      * Whether lean-media takes a file: only with an address, and if the file suits it
      *
      * @param File $file File

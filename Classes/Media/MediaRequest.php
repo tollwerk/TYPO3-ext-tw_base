@@ -67,6 +67,7 @@ final readonly class MediaRequest
      * @param list<integer> $widths  Widths
      * @param boolean       $preview Whether to draw a preview
      * @param float|null    $target  Quality target of photos, or NULL for the default of lean-media
+     * @param integer|null  $video   Largest width of the video of an animated GIF, or NULL for no video
      *
      * @throws UnexpectedValueException If a width is not positive
      */
@@ -76,6 +77,7 @@ final readonly class MediaRequest
         array $widths,
         public bool $preview,
         public ?float $target = null,
+        public ?int $video = null,
     ) {
         foreach ($widths as $width) {
             if ($width < 1) {
@@ -107,15 +109,19 @@ final readonly class MediaRequest
     /**
      * The recipe of lean-media
      *
-     * Without a target of its own, the recipe and its hash stay those of the default of lean-media.
+     * Without a target of its own or a video, the recipe and its hash stay those of the default of lean-media.
      *
-     * @return array{crops: list<Crop>, widths: list<integer>, preview: boolean, target?: float}
+     * @return array{crops: list<Crop>, widths: list<integer>, preview: boolean, target?: float, video?: integer}
      */
     public function recipe(): array
     {
-        $recipe = ['crops' => [$this->crop], 'widths' => $this->widths, 'preview' => $this->preview];
-
-        return ($this->target === null) ? $recipe : [...$recipe, 'target' => $this->target];
+        return [
+            'crops' => [$this->crop],
+            'widths' => $this->widths,
+            'preview' => $this->preview,
+            ...(($this->target === null) ? [] : ['target' => $this->target]),
+            ...(($this->video === null) ? [] : ['video' => $this->video]),
+        ];
     }
 
     /**

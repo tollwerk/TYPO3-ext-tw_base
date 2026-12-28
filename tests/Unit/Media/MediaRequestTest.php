@@ -58,6 +58,10 @@ final class MediaRequestTest extends UnitTestCase
         $target = new MediaRequest(MediaRequest::WHOLE, null, [320, 960], true, 70.0);
         self::assertSame(70.0, $target->recipe()['target'] ?? null);
         self::assertNotSame($target->hash(), $request->hash());
+
+        // So is the video of an animated GIF
+        $video = new MediaRequest(MediaRequest::WHOLE, null, [], false, video: 1200);
+        self::assertStringEndsWith('"widths":[],"preview":false,"video":1200}', $video->json());
     }
 
     /**

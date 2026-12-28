@@ -28,7 +28,7 @@ use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
- * Base of the view helpers for what lean-media measured of a medium
+ * Base of the view helpers for what lean-media knows of a medium
  *
  * The page renders again when the result arrives, as it carries the cache tag of the file.
  *
@@ -68,7 +68,18 @@ abstract class AbstractMeasurementViewHelper extends AbstractViewHelper
      */
     protected function file(): ?File
     {
-        $file = $this->arguments['file'] ?? null;
+        return $this->tagged($this->arguments['file'] ?? null);
+    }
+
+    /**
+     * The file of a value, whose cache tag the page carries from now on
+     *
+     * @param mixed $file File or reference
+     *
+     * @return File|null File, or NULL if the value is none
+     */
+    protected function tagged(mixed $file): ?File
+    {
         if ($file instanceof ExtbaseFileReference) {
             $file = $file->getOriginalResource();
         }

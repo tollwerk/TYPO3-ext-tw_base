@@ -38,6 +38,9 @@ final readonly class MediaResult
     /**
      * Media types of the formats of lean-media
      *
+     * A GIF is missing: lean-media returns one only for an animation, whose place is a video that people start
+     * themselves. The codecs let a browser skip a video it cannot play without loading it.
+     *
      * @var array<string, string>
      */
     public const array TYPES = [
@@ -47,7 +50,8 @@ final readonly class MediaResult
         'png8' => 'image/png',
         'png' => 'image/png',
         'jpeg' => 'image/jpeg',
-        'gif' => 'image/gif',
+        'av1' => 'video/mp4; codecs=av01.0.08M.10',
+        'vp9' => 'video/webm; codecs=vp9',
     ];
 
     /**
@@ -56,7 +60,7 @@ final readonly class MediaResult
      *
      * @var string
      */
-    private const string NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\\.(jpg|png|gif|webp|avif|jxl|svg|mp4|m4v|m4a|mov)$/';
+    private const string NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\\.(jpg|png|gif|webp|avif|jxl|svg|mp4|m4v|m4a|mov|webm)$/';
 
     /**
      * Constructor
@@ -113,6 +117,7 @@ final readonly class MediaResult
             array_push($encodings, ...array_values((array) ($rendition['variants'] ?? [])));
         }
 
+        array_push($encodings, ...self::videos($data));
         $encodings[] = $data['preview'] ?? null;
         $encodings[] = $data['vector'] ?? null;
         $encodings[] = $data['faststart'] ?? null;
@@ -262,6 +267,19 @@ final readonly class MediaResult
     }
 
     /**
+     * Videos of an animated GIF, the smallest first
+     *
+     * @return list<Encoding>
+     */
+    public function animation(): array
+    {
+        return array_values(array_filter(
+            array_map(self::encoding(...), self::videos($this->data)),
+            static fn(?array $video): bool => $video !== null,
+        ));
+    }
+
+    /**
      * Name of the preview, if there is one
      *
      * @return string|null Name, or NULL without a preview
@@ -317,6 +335,20 @@ final readonly class MediaResult
     public function faststart(): ?string
     {
         return $this->file('faststart');
+    }
+
+    /**
+     * Encodings of the video of an animated GIF
+     *
+     * @param array<string, mixed> $data Result of the info document
+     *
+     * @return list<mixed>
+     */
+    private static function videos(array $data): array
+    {
+        $video = $data['video'] ?? null;
+
+        return array_values((array) (\is_array($video) ? ($video['variants'] ?? []) : []));
     }
 
     /**

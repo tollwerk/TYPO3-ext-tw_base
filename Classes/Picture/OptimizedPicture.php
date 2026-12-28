@@ -165,6 +165,27 @@ final readonly class OptimizedPicture
     }
 
     /**
+     * Videos of an animated GIF, the smallest first
+     *
+     * @param File    $file  File of the GIF
+     * @param integer $width Largest width
+     *
+     * @return list<array{uri: string, type: string, bytes: integer}> Videos, empty if there is no result yet
+     *
+     * @throws UnexpectedValueException Never, see MediaService::animationRequest()
+     */
+    public function animation(File $file, int $width): array
+    {
+        $result = $this->result($file, $this->media->animationRequest($width));
+
+        return ($result instanceof MediaResult) ? array_map(static fn(array $video): array => [
+            'uri' => $result->url($video['file']),
+            'type' => $video['type'],
+            'bytes' => $video['bytes'],
+        ], $result->animation()) : [];
+    }
+
+    /**
      * The request of a breakpoint
      *
      * @param FileInterface $image      Image, possibly a reference with crop variants

@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+### Hinzugefügt
+
+- `base:file.animation` liefert ein animiertes GIF als Video in AV1 und VP9 von lean-media und Videodateien unverändert, für Animationen, die Menschen selbst starten.
+
+### Geändert
+
+- `base:picture`, `base:picture.uri` und `base:picture.whole` zeigen von einem animierten GIF allein das erste Bild. Bisher blieb ein GIF ohne Zuschnitt unverändert und bewegte sich von selbst.
+
 ## 14.1.0 - 2026-12-27
 
 ### Hinzugefügt
