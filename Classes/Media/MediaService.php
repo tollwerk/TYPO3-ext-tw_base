@@ -128,7 +128,7 @@ final readonly class MediaService
         if (($result instanceof MediaResult) && !$result->isComplete()) {
             if ($this->configuration->isEnabled()) {
                 // Someone removed files, as with the folder emptied: lean-media produces them again
-                $uid = self::int($row, 'uid');
+                $uid = MediaRepository::number($row, 'uid');
                 $this->repository->update($uid, ['state' => 'queued', 'job' => '', 'attempts' => 0]);
                 $this->bus->dispatch(new ProcessMedium($uid));
             }
@@ -193,13 +193,13 @@ final readonly class MediaService
     public function forget(File $file, bool $current): void
     {
         foreach ($this->repository->ofFile($file->getUid()) as $row) {
-            if (!$current && (self::text($row, 'sha1') === $file->getSha1())) {
+            if (!$current && (MediaRepository::text($row, 'sha1') === $file->getSha1())) {
                 continue;
             }
 
-            $this->repository->remove(self::int($row, 'uid'));
-            $sha256 = self::text($row, 'sha256');
-            $recipe = self::text($row, 'recipe');
+            $this->repository->remove(MediaRepository::number($row, 'uid'));
+            $sha256 = MediaRepository::text($row, 'sha256');
+            $recipe = MediaRepository::text($row, 'recipe');
             if (!MediaResult::isHash($sha256) || !MediaResult::isHash($recipe)
                 || ($this->repository->sharing($sha256, $recipe) !== 0)) {
                 continue;
@@ -350,10 +350,10 @@ final readonly class MediaService
      */
     private function fromRow(array $row): ?MediaResult
     {
-        $sha256 = self::text($row, 'sha256');
-        $recipe = self::text($row, 'recipe');
-        $data = json_decode(self::text($row, 'result'), true);
-        if ((self::text($row, 'state') !== 'done') || !\is_array($data)
+        $sha256 = MediaRepository::text($row, 'sha256');
+        $recipe = MediaRepository::text($row, 'recipe');
+        $data = json_decode(MediaRepository::text($row, 'result'), true);
+        if ((MediaRepository::text($row, 'state') !== 'done') || !\is_array($data)
             || !MediaResult::isHash($sha256) || !MediaResult::isHash($recipe)) {
             return null;
         }
@@ -386,31 +386,5 @@ final readonly class MediaService
         $this->bus->dispatch(new ProcessMedium($uid));
 
         return true;
-    }
-
-    /**
-     * Text of a field
-     *
-     * @param array<string, mixed> $row Row
-     * @param string               $key Field
-     *
-     * @return string
-     */
-    private static function text(array $row, string $key): string
-    {
-        return \is_scalar($row[$key] ?? null) ? (string) $row[$key] : '';
-    }
-
-    /**
-     * Number of a field
-     *
-     * @param array<string, mixed> $row Row
-     * @param string               $key Field
-     *
-     * @return integer
-     */
-    private static function int(array $row, string $key): int
-    {
-        return is_numeric($row[$key] ?? null) ? (int) $row[$key] : 0;
     }
 }

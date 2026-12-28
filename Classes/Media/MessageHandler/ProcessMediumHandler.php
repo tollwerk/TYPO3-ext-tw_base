@@ -145,7 +145,7 @@ final readonly class ProcessMediumHandler
             return;
         }
 
-        $this->again($message->uid, self::int($row, 'attempts') + 1);
+        $this->again($message->uid, MediaRepository::number($row, 'attempts') + 1);
     }
 
     /**
@@ -160,15 +160,18 @@ final readonly class ProcessMediumHandler
      */
     private function step(int $uid, array $row): bool
     {
-        $file = $this->resources->getFileObject(self::int($row, 'file'));
-        if ($this->adopt($uid, $file, self::text($row, 'sha256'), self::text($row, 'recipe'))) {
+        $file = $this->resources->getFileObject(MediaRepository::number($row, 'file'));
+        if ($this->adopt($uid, $file, MediaRepository::text($row, 'sha256'), MediaRepository::text($row, 'recipe'))) {
             return true;
         }
 
         try {
-            $job = (self::text($row, 'job') === '')
-                ? $this->leanMedia->submit($file->getForLocalProcessing(false), self::recipe(self::text($row, 'spec')))
-                : $this->leanMedia->job(self::text($row, 'job'));
+            $job = (MediaRepository::text($row, 'job') === '')
+                ? $this->leanMedia->submit(
+                    $file->getForLocalProcessing(false),
+                    self::recipe(MediaRepository::text($row, 'spec')),
+                )
+                : $this->leanMedia->job(MediaRepository::text($row, 'job'));
             $this->repository->update($uid, [
                 'job' => $job->id,
                 'sha256' => $job->sha256,
@@ -179,7 +182,7 @@ final readonly class ProcessMediumHandler
                 $this->finish($uid, $file, $job);
             }
         } catch (UnexpectedValueException $exception) {
-            if (self::text($row, 'job') === '') {
+            if (MediaRepository::text($row, 'job') === '') {
                 throw $exception;
             }
 
@@ -214,7 +217,7 @@ final readonly class ProcessMediumHandler
     private function adopt(int $uid, File $file, string $sha256, string $recipe): bool
     {
         $done = (($sha256 === '') || ($recipe === '')) ? null : $this->repository->done($sha256, $recipe);
-        $data = json_decode(self::text($done ?? [], 'result'), true);
+        $data = json_decode(MediaRepository::text($done ?? [], 'result'), true);
         if (!\is_array($data) || isset($data['faststart'])) {
             return false;
         }
@@ -225,7 +228,10 @@ final readonly class ProcessMediumHandler
             return false;
         }
 
-        $this->repository->update($uid, ['state' => 'done', 'result' => self::text($done ?? [], 'result')]);
+        $this->repository->update($uid, [
+            'state' => 'done',
+            'result' => MediaRepository::text($done ?? [], 'result'),
+        ]);
         $this->media->refresh($file->getUid());
 
         return true;
@@ -405,31 +411,5 @@ final readonly class ProcessMediumHandler
         $recipe = json_decode($spec, true, 16, JSON_THROW_ON_ERROR);
 
         return \is_array($recipe) ? array_filter($recipe, \is_string(...), ARRAY_FILTER_USE_KEY) : [];
-    }
-
-    /**
-     * Text of a field
-     *
-     * @param array<string, mixed> $row Row
-     * @param string               $key Field
-     *
-     * @return string
-     */
-    private static function text(array $row, string $key): string
-    {
-        return \is_scalar($row[$key] ?? null) ? (string) $row[$key] : '';
-    }
-
-    /**
-     * Number of a field
-     *
-     * @param array<string, mixed> $row Row
-     * @param string               $key Field
-     *
-     * @return integer
-     */
-    private static function int(array $row, string $key): int
-    {
-        return is_numeric($row[$key] ?? null) ? (int) $row[$key] : 0;
     }
 }
