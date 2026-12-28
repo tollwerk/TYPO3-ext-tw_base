@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+## 14.2.0 - 2026-12-28
+
 ### Hinzugefügt
 
 - `base:file.animation` liefert ein animiertes GIF als Video in AV1 und VP9 von lean-media und Videodateien unverändert, für Animationen, die Menschen selbst starten.
