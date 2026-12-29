@@ -16,15 +16,9 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\ViewHelpers\File;
 
 use Override;
-use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Picture\OptimizedPicture;
-use Tollwerk\TwBase\ViewHelpers\TypedArguments;
-use TYPO3\CMS\Core\Cache\CacheDataCollector;
-use TYPO3\CMS\Core\Cache\CacheTag;
+use Tollwerk\TwBase\ViewHelpers\FileArguments;
 use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\FileInterface;
-use TYPO3\CMS\Core\Resource\FileReference;
-use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -41,7 +35,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 abstract class AbstractMeasurementViewHelper extends AbstractViewHelper
 {
-    use TypedArguments;
+    use FileArguments;
 
     /**
      * Constructor
@@ -58,7 +52,7 @@ abstract class AbstractMeasurementViewHelper extends AbstractViewHelper
     #[Override]
     public function initializeArguments(): void
     {
-        $this->registerArgument('file', FileInterface::class . '|' . ExtbaseFileReference::class, 'File', true);
+        $this->registerFileArgument('file', 'File');
     }
 
     /**
@@ -80,21 +74,9 @@ abstract class AbstractMeasurementViewHelper extends AbstractViewHelper
      */
     protected function tagged(mixed $file): ?File
     {
-        if ($file instanceof ExtbaseFileReference) {
-            $file = $file->getOriginalResource();
-        }
-
-        if ($file instanceof FileReference) {
-            $file = $file->getOriginalFile();
-        }
-
-        if (!$file instanceof File) {
-            return null;
-        }
-
-        $collector = $this->request()?->getAttribute('frontend.cache.collector');
-        if ($collector instanceof CacheDataCollector) {
-            $collector->addCacheTags(new CacheTag(MediaService::TAG . $file->getUid()));
+        $file = $this->original($file);
+        if ($file instanceof File) {
+            $this->tag($file);
         }
 
         return $file;

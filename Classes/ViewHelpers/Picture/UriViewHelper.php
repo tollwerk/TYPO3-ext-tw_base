@@ -18,19 +18,14 @@ namespace Tollwerk\TwBase\ViewHelpers\Picture;
 use Override;
 use RuntimeException;
 use Tollwerk\TwBase\Exception\ViewHelperException;
-use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Media\Page\PageCollection;
 use Tollwerk\TwBase\Picture\Breakpoint;
 use Tollwerk\TwBase\Picture\OptimizedPicture;
 use Tollwerk\TwBase\Picture\PictureSources;
 use Tollwerk\TwBase\Picture\ProcessedPicture;
-use Tollwerk\TwBase\ViewHelpers\TypedArguments;
-use TYPO3\CMS\Core\Cache\CacheDataCollector;
-use TYPO3\CMS\Core\Cache\CacheTag;
+use Tollwerk\TwBase\ViewHelpers\FileArguments;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
-use TYPO3\CMS\Core\Resource\FileReference;
-use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -51,7 +46,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class UriViewHelper extends AbstractViewHelper
 {
-    use TypedArguments;
+    use FileArguments;
 
     /**
      * Constructor
@@ -72,7 +67,7 @@ final class UriViewHelper extends AbstractViewHelper
     #[Override]
     public function initializeArguments(): void
     {
-        $this->registerArgument('image', FileInterface::class . '|' . ExtbaseFileReference::class, 'Image', true);
+        $this->registerFileArgument('image', 'Image');
         $this->registerArgument('width', 'int', 'Largest width in pixels', true);
         $this->registerArgument('height', 'int', 'Height for the width, the image narrows to their ratio', false, 0);
         $this->registerArgument('cropVariant', 'string', 'Crop variant', false, 'default');
@@ -89,26 +84,19 @@ final class UriViewHelper extends AbstractViewHelper
     #[Override]
     public function render(): string
     {
-        $image = $this->arguments['image'] ?? null;
-        if ($image instanceof ExtbaseFileReference) {
-            $image = $image->getOriginalResource();
-        }
-
+        $image = $this->resource($this->arguments['image'] ?? null);
         $width = $this->intArgument('width') ?? 0;
         if (!$image instanceof FileInterface || ($width < 1)) {
             throw new ViewHelperException('The address needs an image and a positive width', 1797990001);
         }
 
-        $file = $image instanceof FileReference ? $image->getOriginalFile() : $image;
+        $file = $this->original($image);
         if ($file instanceof File && ($file->isMissing() || $file->isDeleted() || !$file->getStorage()->isOnline())) {
             return '';
         }
 
         if ($file instanceof File) {
-            $collector = $this->request()?->getAttribute('frontend.cache.collector');
-            if ($collector instanceof CacheDataCollector) {
-                $collector->addCacheTags(new CacheTag(MediaService::TAG . $file->getUid()));
-            }
+            $this->tag($file);
         }
 
         $crop = $this->stringArgument('cropVariant') ?? 'default';

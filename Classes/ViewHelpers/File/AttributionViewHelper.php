@@ -16,13 +16,11 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\ViewHelpers\File;
 
 use Tollwerk\TwBase\FileMetadata\Attribution;
-use Tollwerk\TwBase\ViewHelpers\TypedArguments;
+use Tollwerk\TwBase\ViewHelpers\FileArguments;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
-use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -37,7 +35,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class AttributionViewHelper extends AbstractViewHelper
 {
-    use TypedArguments;
+    use FileArguments;
 
     /**
      * Constructor
@@ -53,7 +51,7 @@ final class AttributionViewHelper extends AbstractViewHelper
      */
     public function initializeArguments(): void
     {
-        $this->registerArgument('file', FileInterface::class . '|' . ExtbaseFileReference::class, 'File', true);
+        $this->registerFileArgument('file', 'File');
     }
 
     /**
@@ -63,11 +61,7 @@ final class AttributionViewHelper extends AbstractViewHelper
      */
     public function render(): ?Attribution
     {
-        $file = $this->arguments['file'] ?? null;
-        if ($file instanceof ExtbaseFileReference) {
-            $file = $file->getOriginalResource();
-        }
-
+        $file = $this->resource($this->arguments['file'] ?? null);
         if (!$file instanceof File && !$file instanceof FileReference) {
             return null;
         }

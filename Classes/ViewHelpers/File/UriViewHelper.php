@@ -15,12 +15,9 @@ declare(strict_types=1);
 
 namespace Tollwerk\TwBase\ViewHelpers\File;
 
-use Tollwerk\TwBase\ViewHelpers\TypedArguments;
+use Tollwerk\TwBase\ViewHelpers\FileArguments;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\FileInterface;
-use TYPO3\CMS\Core\Resource\FileReference;
-use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -39,7 +36,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class UriViewHelper extends AbstractViewHelper
 {
-    use TypedArguments;
+    use FileArguments;
 
     /**
      * Register the arguments
@@ -48,7 +45,7 @@ final class UriViewHelper extends AbstractViewHelper
      */
     public function initializeArguments(): void
     {
-        $this->registerArgument('file', FileInterface::class . '|' . ExtbaseFileReference::class, 'File', true);
+        $this->registerFileArgument('file', 'File');
         $this->registerArgument('absolute', 'bool', 'Whether the address names its host', false, true);
     }
 
@@ -59,15 +56,7 @@ final class UriViewHelper extends AbstractViewHelper
      */
     public function render(): string
     {
-        $file = $this->arguments['file'] ?? null;
-        if ($file instanceof ExtbaseFileReference) {
-            $file = $file->getOriginalResource();
-        }
-
-        if ($file instanceof FileReference) {
-            $file = $file->getOriginalFile();
-        }
-
+        $file = $this->original($this->arguments['file'] ?? null);
         $url = $file instanceof File ? (string) $file->getPublicUrl() : '';
         if (($url === '') || (preg_match('%^[a-z][a-z0-9+.-]*://%i', $url) === 1)) {
             return $url;

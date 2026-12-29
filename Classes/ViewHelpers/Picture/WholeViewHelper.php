@@ -19,9 +19,8 @@ use Override;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Tollwerk\TwBase\Picture\WholePicture;
-use Tollwerk\TwBase\ViewHelpers\TypedArguments;
+use Tollwerk\TwBase\ViewHelpers\FileArguments;
 use TYPO3\CMS\Core\Resource\FileInterface;
-use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -39,7 +38,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class WholeViewHelper extends AbstractViewHelper
 {
-    use TypedArguments;
+    use FileArguments;
 
     /**
      * Constructor
@@ -56,7 +55,7 @@ final class WholeViewHelper extends AbstractViewHelper
     #[Override]
     public function initializeArguments(): void
     {
-        $this->registerArgument('image', FileInterface::class . '|' . ExtbaseFileReference::class, 'Image', true);
+        $this->registerFileArgument('image', 'Image');
     }
 
     /**
@@ -69,8 +68,7 @@ final class WholeViewHelper extends AbstractViewHelper
     #[Override]
     public function render(): string
     {
-        $image = $this->arguments['image'] ?? null;
-        $image = $image instanceof ExtbaseFileReference ? $image->getOriginalResource() : $image;
+        $image = $this->resource($this->arguments['image'] ?? null);
         $request = $this->request();
 
         return $image instanceof FileInterface && $request instanceof ServerRequestInterface
