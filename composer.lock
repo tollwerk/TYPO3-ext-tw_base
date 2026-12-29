@@ -1292,16 +1292,16 @@
         },
         {
             "name": "masterminds/html5",
-            "version": "2.14.0",
+            "version": "2.15.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Masterminds/html5-php.git",
-                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff"
+                "reference": "22508b6c6e2c2755476053289eb98a7241717519"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
-                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
+                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/22508b6c6e2c2755476053289eb98a7241717519",
+                "reference": "22508b6c6e2c2755476053289eb98a7241717519",
                 "shasum": ""
             },
             "require": {
@@ -1354,10 +1354,10 @@
             ],
             "support": {
                 "issues": "https://github.com/Masterminds/html5-php/issues",
-                "source": "https://github.com/Masterminds/html5-php/tree/2.14.0"
+                "source": "https://github.com/Masterminds/html5-php/tree/2.15.1"
             },
-            "time": "2026-12-28T16:04:39+00:00",
-            "published-time": "2026-12-28T16:06:13+00:00"
+            "time": "2026-12-28T19:30:37+00:00",
+            "published-time": "2026-12-28T19:32:46+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",
@@ -10662,21 +10662,21 @@
         },
         {
             "name": "rector/rector",
-            "version": "2.9.7",
+            "version": "2.9.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "f6376070f17ac83465b97651d9645b9860dbac0c"
+                "reference": "b91fcfdf0819f67745cba0f46b90e5f88ea0f438"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/f6376070f17ac83465b97651d9645b9860dbac0c",
-                "reference": "f6376070f17ac83465b97651d9645b9860dbac0c",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/b91fcfdf0819f67745cba0f46b90e5f88ea0f438",
+                "reference": "b91fcfdf0819f67745cba0f46b90e5f88ea0f438",
                 "shasum": ""
             },
             "require": {
                 "php": "^7.4|^8.0",
-                "phpstan/phpstan": "^2.4"
+                "phpstan/phpstan": "^2.4.1"
             },
             "conflict": {
                 "driftingly/rector-laravel": "*",
@@ -10709,7 +10709,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.9.7"
+                "source": "https://github.com/rectorphp/rector/tree/2.9.8"
             },
             "funding": [
                 {
@@ -10717,8 +10717,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-18T15:21:15+00:00",
-            "published-time": "2026-12-18T15:21:22+00:00"
+            "time": "2026-12-28T14:02:24+00:00",
+            "published-time": "2026-12-28T14:02:31+00:00"
         },
         {
             "name": "sanmai/di-container",
@@ -12922,12 +12922,12 @@
             "source": {
                 "type": "git",
                 "url": "git@code.tollwerk.net:tollwerk/guidelines.git",
-                "reference": "fadaeee7a8e7c16d1c997049c5bfcec68ee1c965"
+                "reference": "2d95030dbe0fde4e48e9aa0c736ff5bb30b8bc03"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://code.tollwerk.net/api/v4/projects/tollwerk%2Fguidelines/repository/archive.zip?sha=fadaeee7a8e7c16d1c997049c5bfcec68ee1c965",
-                "reference": "fadaeee7a8e7c16d1c997049c5bfcec68ee1c965",
+                "url": "https://code.tollwerk.net/api/v4/projects/tollwerk%2Fguidelines/repository/archive.zip?sha=2d95030dbe0fde4e48e9aa0c736ff5bb30b8bc03",
+                "reference": "2d95030dbe0fde4e48e9aa0c736ff5bb30b8bc03",
                 "shasum": ""
             },
             "require": {
@@ -12997,7 +12997,7 @@
                 "source": "https://code.tollwerk.net/tollwerk/guidelines/-/tree/main",
                 "issues": "https://code.tollwerk.net/tollwerk/guidelines/-/issues"
             },
-            "time": "2026-12-24T00:20:48+01:00"
+            "time": "2026-12-28T06:40:56+01:00"
         },
         {
             "name": "tomasvotruba/type-coverage",
