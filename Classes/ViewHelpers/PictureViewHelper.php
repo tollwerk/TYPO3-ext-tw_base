@@ -16,24 +16,18 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\ViewHelpers;
 
 use Override;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Tollwerk\TwBase\Exception\ViewHelperException;
 use Tollwerk\TwBase\Media\MediaConfiguration;
-use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Media\Page\PageCollection;
 use Tollwerk\TwBase\Picture\Breakpoint;
 use Tollwerk\TwBase\Picture\OptimizedPicture;
 use Tollwerk\TwBase\Picture\PictureSources;
 use Tollwerk\TwBase\Picture\ProcessedPicture;
-use TYPO3\CMS\Core\Cache\CacheDataCollector;
-use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
-use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
-use TYPO3\CMS\Extbase\Domain\Model\FileReference as ExtbaseFileReference;
 use TYPO3\CMS\Extbase\Service\ImageService;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 use TYPO3Fluid\Fluid\Core\ViewHelper\TagBuilder;
@@ -65,6 +59,8 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\TagBuilder;
  */
 final class PictureViewHelper extends AbstractTagBasedViewHelper
 {
+    use FileArguments;
+
     /**
      * Stylesheet of a picture with a preview
      *
@@ -105,7 +101,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     public function initializeArguments(): void
     {
         parent::initializeArguments();
-        $this->registerArgument('image', FileInterface::class . '|' . ExtbaseFileReference::class, 'Image', true);
+        $this->registerFileArgument('image', 'Image');
         $widths = implode('w, ', MediaConfiguration::DEFAULT_WIDTHS) . 'w';
         $this->registerArgument('srcset', 'string', 'Width descriptors', false, $widths);
         $this->registerArgument('sizes', 'string', 'Sizes the image is shown at', false, '100vw');
@@ -130,18 +126,19 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
      */
     public function render(): string
     {
-        $image = $this->image();
-        $file = $image instanceof FileReference ? $image->getOriginalFile() : $image;
-        if ($this->isUnavailable($file)) {
+        $image = $this->resource($this->arguments['image'] ?? null)
+            ?? throw new ViewHelperException('The picture has no image', 1795547101);
+        $file = $this->original($image);
+        if ($file instanceof File && $this->optimized->isUnavailable($file)) {
             return '';
         }
 
         $this->tag->addAttribute('alt', $this->text($this->arguments['alt'] ?? $image->getProperty('alternative')));
-        $this->tag->addAttribute('loading', $this->string('loading'));
+        $this->tag->addAttribute('loading', $this->stringArgument('loading') ?? '');
         $this->tag->addAttribute('decoding', 'async');
         if ($file instanceof File) {
             // The page renders again when a result of lean-media is there or the file changes
-            $this->cacheCollector()?->addCacheTags(new CacheTag(MediaService::TAG . $file->getUid()));
+            $this->tag($file);
         }
 
         if ($image->getExtension() === 'svg') {
@@ -160,9 +157,9 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
 
         $breakpoint = new Breakpoint(
             null,
-            $this->string('cropVariant'),
-            $this->string('srcset'),
-            $this->string('sizes'),
+            $this->stringArgument('cropVariant') ?? '',
+            $this->stringArgument('srcset') ?? '',
+            $this->stringArgument('sizes') ?? '',
         );
         $sources = $this->sources($file, $image, $breakpoint);
         if (!$sources instanceof PictureSources) {
@@ -189,12 +186,12 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     /**
      * Picture of a vector graphic, optimized by SVGO if the result of lean-media is there
      *
-     * @param FileInterface $file  File of the graphic
+     * @param File|null     $file  File of the graphic, or NULL if there is no record of it
      * @param FileInterface $image Graphic, possibly a reference
      *
      * @return string Picture
      */
-    private function vector(FileInterface $file, FileInterface $image): string
+    private function vector(?File $file, FileInterface $image): string
     {
         $vector = ($file instanceof File) ? $this->optimized->vector($file) : null;
         $this->tag->addAttribute('src', $vector ?? $this->imageService->getImageUri($image));
@@ -229,7 +226,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     /**
      * The files of a breakpoint, from lean-media if its result is there
      *
-     * @param FileInterface $file       File of the image
+     * @param File|null     $file       File of the image, or NULL if there is no record of it
      * @param FileInterface $image      Image, possibly a reference with crop variants
      * @param Breakpoint    $breakpoint Breakpoint
      *
@@ -237,12 +234,12 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
      *
      * @throws ViewHelperException If the image cannot be processed or the descriptors are invalid
      */
-    private function sources(FileInterface $file, FileInterface $image, Breakpoint $breakpoint): ?PictureSources
+    private function sources(?File $file, FileInterface $image, Breakpoint $breakpoint): ?PictureSources
     {
         return (($file instanceof File) ? $this->optimized->sources($file, $image, $breakpoint) : null)
             ?? ((PageCollection::of($this->request()) instanceof PageCollection)
                 ? PictureSources::unseen()
-                : $this->processed->sources($image, $breakpoint, $this->string('formats')));
+                : $this->processed->sources($image, $breakpoint, $this->stringArgument('formats') ?? ''));
     }
 
     /**
@@ -300,9 +297,9 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
 
             $breakpoints[] = new Breakpoint(
                 $media,
-                $this->text($settings['cropVariant'] ?? $this->string('cropVariant')),
-                $this->text($settings['srcset'] ?? $this->string('srcset')),
-                $this->text($settings['sizes'] ?? $this->string('sizes')),
+                $this->text($settings['cropVariant'] ?? $this->stringArgument('cropVariant')),
+                $this->text($settings['srcset'] ?? $this->stringArgument('srcset')),
+                $this->text($settings['sizes'] ?? $this->stringArgument('sizes')),
             );
         }
 
@@ -323,68 +320,6 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     }
 
     /**
-     * The request of the page, if there is a page
-     *
-     * @return ServerRequestInterface|null Request, or NULL outside a page
-     */
-    private function request(): ?ServerRequestInterface
-    {
-        $context = $this->renderingContext;
-        $request = ($context?->hasAttribute(ServerRequestInterface::class) === true)
-            ? $context->getAttribute(ServerRequestInterface::class)
-            : null;
-
-        return ($request instanceof ServerRequestInterface) ? $request : null;
-    }
-
-    /**
-     * Collector of the cache tags of the page, if there is a page
-     *
-     * @return CacheDataCollector|null Collector, or NULL outside a page
-     */
-    private function cacheCollector(): ?CacheDataCollector
-    {
-        $collector = $this->request()?->getAttribute('frontend.cache.collector');
-
-        return ($collector instanceof CacheDataCollector) ? $collector : null;
-    }
-
-    /**
-     * The image to render
-     *
-     * @return FileInterface
-     *
-     * @throws ViewHelperException If the image is missing
-     */
-    private function image(): FileInterface
-    {
-        $image = $this->arguments['image'] ?? null;
-        if ($image instanceof ExtbaseFileReference) {
-            $image = $image->getOriginalResource();
-        }
-
-        if (!$image instanceof FileInterface) {
-            throw new ViewHelperException('The picture has no image', 1795547101);
-        }
-
-        return $image;
-    }
-
-    /**
-     * Whether the file of an image is missing, deleted or in a storage that is offline
-     *
-     * @param FileInterface $file File of the image
-     *
-     * @return boolean
-     *
-     * @throws RuntimeException If the storage of the file cannot be found
-     */
-    private function isUnavailable(FileInterface $file): bool
-    {
-        return $file instanceof File && ($file->isMissing() || $file->isDeleted() || !$file->getStorage()->isOnline());
-    }
-
-    /**
      * Value as text
      *
      * @param mixed $value Value
@@ -394,17 +329,5 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
     private function text(mixed $value): string
     {
         return \is_scalar($value) ? (string) $value : '';
-    }
-
-    /**
-     * String argument
-     *
-     * @param string $name Name of the argument
-     *
-     * @return string
-     */
-    private function string(string $name): string
-    {
-        return $this->text($this->arguments[$name] ?? '');
     }
 }

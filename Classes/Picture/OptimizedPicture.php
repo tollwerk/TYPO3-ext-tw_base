@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\Picture;
 
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use Tollwerk\TwBase\Exception\ViewHelperException;
@@ -53,6 +54,20 @@ final readonly class OptimizedPicture
      * @param LoggerInterface $logger Log
      */
     public function __construct(private MediaService $media, private LoggerInterface $logger) {}
+
+    /**
+     * Whether a file is missing, deleted or in a storage that is offline, so that no picture shows it
+     *
+     * @param File $file File of the image
+     *
+     * @return boolean
+     *
+     * @throws RuntimeException If the storage of the file cannot be found
+     */
+    public function isUnavailable(File $file): bool
+    {
+        return $file->isMissing() || $file->isDeleted() || !$file->getStorage()->isOnline();
+    }
 
     /**
      * The files of a breakpoint

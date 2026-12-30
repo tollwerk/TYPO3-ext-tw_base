@@ -820,7 +820,7 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
-     * A file that is missing renders nothing, as with f:image
+     * A file that is missing or deleted renders nothing, as with f:image, and has no address
      *
      * @return void
      *
@@ -829,10 +829,15 @@ final class ViewHelpersTest extends FunctionalTestCase
      */
     public function testMissingPictureRendersNothing(): void
     {
-        $image = $this->file('missing.png');
-        $image->setMissing(true);
+        $missing = $this->file('missing.png');
+        $missing->setMissing(true);
+        $deleted = $this->file('deleted.png');
+        $deleted->setDeleted();
+        $source = '<base:picture image="{image}" />{base:picture.uri(image: image, width: 400)}'
+            . '{base:picture.whole(image: image)}';
 
-        self::assertSame('', trim($this->render('<base:picture image="{image}" />', ['image' => $image])));
+        self::assertSame('', trim($this->render($source, ['image' => $missing])));
+        self::assertSame('', trim($this->render($source, ['image' => $deleted])));
     }
 
     /**

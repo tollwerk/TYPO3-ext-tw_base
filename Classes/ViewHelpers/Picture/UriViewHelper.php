@@ -91,7 +91,7 @@ final class UriViewHelper extends AbstractViewHelper
         }
 
         $file = $this->original($image);
-        if ($file instanceof File && ($file->isMissing() || $file->isDeleted() || !$file->getStorage()->isOnline())) {
+        if ($file instanceof File && $this->optimized->isUnavailable($file)) {
             return '';
         }
 

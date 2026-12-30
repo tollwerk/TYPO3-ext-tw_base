@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+### Geändert
+
+- `base:picture` nutzt für Dateien und Argumente dieselben Traits wie die anderen ViewHelper, und `OptimizedPicture::isUnavailable()` entscheidet an einer Stelle, ob eine Datei fehlt, gelöscht ist oder ihr Speicher nicht erreichbar ist. Die Ausgabe ändert sich nicht.
+
 ### Behoben
 
 - Die erste Überschrift eines ungecachten Teils, etwa eines Formulars, gilt nicht mehr als übersprungene Ebene: `base:heading` kennt die Überschriften davor nicht, schreibt keine Warnung ins Protokoll und setzt `Heading--skipped` nicht mehr. Einen Sprung innerhalb des Teils und auf der Seite selbst meldet es weiterhin.
