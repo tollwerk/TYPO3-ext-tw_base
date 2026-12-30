@@ -1,6 +1,6 @@
 {
     "name": "@tollwerk/tw-base",
-    "version": "14.3.0",
+    "version": "14.3.1",
     "private": true,
     "description": "JavaScript and CSS of tw-base: the shared runtime of the components and the mail components",
     "license": "GPL-2.0-or-later",

@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+## 14.3.1 - 2026-12-30
+
 ### Geändert
 
 - `base:picture` nutzt für Dateien und Argumente dieselben Traits wie die anderen ViewHelper, und `OptimizedPicture::isUnavailable()` entscheidet an einer Stelle, ob eine Datei fehlt, gelöscht ist oder ihr Speicher nicht erreichbar ist. Die Ausgabe ändert sich nicht.
