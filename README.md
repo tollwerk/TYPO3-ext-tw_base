@@ -32,6 +32,8 @@ Die Urheberangabe gilt in jeder Sprache gleich, wie `creator` im Core; nur der N
 
 `base:heading` berechnet die Ebene einer Überschrift aus ihrer Stelle im Aufbau der Seite. Eine ausdrückliche Ebene von 1 bis 6 gilt unverändert; `type` legt das Aussehen unabhängig von der Ebene fest, und Ebenen ab 100 ergeben eine versteckte Überschrift der berechneten Ebene.
 
+Überspringt eine Überschrift eine Ebene, steht eine Warnung im Protokoll, und sie trägt die Klasse `Heading--skipped`. Ausgenommen ist die erste Überschrift eines ungecachten Teils, etwa eines Formulars: Er entsteht nach der Seite und kennt die Überschriften davor nicht. Seine Überschriften brauchen deshalb eine ausdrückliche Ebene.
+
 Für die Redaktion legt `tw_base` drei Felder an: `tx_twbase_heading_type` (Darstellung) und `tx_twbase_heading_language` (Sprache) für die Überschrift eines Inhaltselements sowie `tx_twbase_title_language` für den Titel einer Seite. Sie erscheinen im Formular, sobald ein Sitepackage sie in eine Palette aufnimmt:
 
 ```php

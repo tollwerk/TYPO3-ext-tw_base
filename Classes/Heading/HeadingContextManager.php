@@ -64,10 +64,25 @@ final class HeadingContextManager
      * Level of the previous heading, which decides whether the next one skips a level
      *
      * The current level is not enough: it belongs to the section around, where a heading may have gone deeper before.
+     * NULL if the heading before is unknown, as at the start of an uncached part.
      *
-     * @var integer
+     * @var integer|null
      */
-    private int $previousLevel = 0;
+    private ?int $previousLevel = 0;
+
+    /**
+     * Whether the uncached parts of the page render, which do not know the headings in front of them
+     *
+     * @var boolean
+     */
+    private bool $isUncached = false;
+
+    /**
+     * Uncached part with the previous heading
+     *
+     * @var object|null
+     */
+    private ?object $part = null;
 
     /**
      * Visual type of the current heading as a level
@@ -103,16 +118,27 @@ final class HeadingContextManager
      * @param integer|null $level      Level, or NULL for the next level
      * @param integer|null $visualType Visual type as a level, or NULL or 0 for the type of the level
      * @param boolean      $hidden     Whether the heading is only for assistive technology
+     * @param object|null  $part       Content object that renders the heading, which tells uncached parts apart
      *
      * @return HeadingContext
      */
-    public function setUp(?int $level = null, ?int $visualType = null, bool $hidden = false): HeadingContext
-    {
+    public function setUp(
+        ?int $level = null,
+        ?int $visualType = null,
+        bool $hidden = false,
+        ?object $part = null,
+    ): HeadingContext {
+        if ($this->isUncached && ($part !== $this->part)) {
+            $this->part = $part;
+            $this->previousLevel = null;
+        }
+
         $level ??= 0;
         $hidden = $hidden || ($level >= self::HIDDEN_LEVELS);
         $level = ($level > 0) && ($level < self::HIDDEN_LEVELS) ? $level : max(1, $this->currentLevel + 1);
         $afterLevel = min(max(1, $this->currentLevel), $level);
-        $skipped = ($level - $this->previousLevel > 1) ? range($this->previousLevel + 1, $level - 1) : [];
+        $previousLevel = $this->previousLevel ?? $level;
+        $skipped = ($level - $previousLevel > 1) ? range($previousLevel + 1, $level - 1) : [];
         if ($skipped !== []) {
             $this->logger->warning('A heading skips the levels {levels}', ['levels' => implode(', ', $skipped)]);
         }
@@ -231,7 +257,24 @@ final class HeadingContextManager
     {
         $this->currentLevel = 0;
         $this->previousLevel = 0;
+        $this->isUncached = false;
+        $this->part = null;
         $this->currentType = 0;
         $this->contexts = [];
+    }
+
+    /**
+     * Start over for the uncached parts of the page
+     *
+     * TYPO3 renders them after the page or without it, if it comes from the cache. The first heading of each part
+     * therefore skips no level; those behind it in the same part still can.
+     *
+     * @return void
+     */
+    public function startUncachedParts(): void
+    {
+        $this->reset();
+        $this->isUncached = true;
+        $this->previousLevel = null;
     }
 }

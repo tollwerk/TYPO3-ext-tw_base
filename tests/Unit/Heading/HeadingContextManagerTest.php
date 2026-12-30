@@ -15,7 +15,9 @@ declare(strict_types=1);
 
 namespace Tollwerk\TwBase\Tests\Unit\Heading;
 
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use stdClass;
 use Tollwerk\TwBase\Heading\HeadingContextManager;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -82,6 +84,30 @@ final class HeadingContextManagerTest extends UnitTestCase
 
         $manager->reset();
         self::assertSame([1], $manager->setUp(2)->skipped);
+    }
+
+    /**
+     * The first heading of each uncached part logs nothing, a skip within a part still does, and the next page starts
+     * as before
+     *
+     * @return void
+     */
+    public function testUncachedPartsDoNotKnowTheHeadingBefore(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::anything(), ['levels' => '4']);
+        $manager = new HeadingContextManager($logger);
+        $manager->setUp();
+        $manager->startUncachedParts();
+
+        $part = new stdClass();
+        self::assertSame([], $manager->setUp(3, part: $part)->skipped);
+        self::assertSame([4], $manager->setUp(5, part: $part)->skipped);
+        self::assertSame([], $manager->setUp(8, part: new stdClass())->skipped);
+
+        $manager->reset();
+        self::assertSame([], $manager->setUp()->skipped);
+        self::assertSame([], $manager->setUp(2, part: $part)->skipped);
     }
 
     /**

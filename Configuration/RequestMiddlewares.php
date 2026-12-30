@@ -13,11 +13,16 @@
 
 declare(strict_types=1);
 
+use Tollwerk\TwBase\Heading\EventListener\ResetHeadingContext;
 use Tollwerk\TwBase\Html\PageShrinker;
 use Tollwerk\TwBase\Icon\IconSprite;
 
 return [
     'frontend' => [
+        'tollwerk/tw-base/uncached-headings' => [
+            'target' => ResetHeadingContext::class,
+            'after' => ['typo3/cms-frontend/prepare-tsfe-rendering'],
+        ],
         'tollwerk/tw-base/icon-sprite' => [
             'target' => IconSprite::class,
             'after' => ['typo3/cms-frontend/prepare-tsfe-rendering'],

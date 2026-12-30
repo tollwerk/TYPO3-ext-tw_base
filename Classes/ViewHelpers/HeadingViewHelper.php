@@ -80,6 +80,7 @@ final class HeadingViewHelper extends AbstractTagBasedViewHelper
             $this->intArgument('level'),
             $this->intArgument('type'),
             $this->boolArgument('hidden'),
+            $this->contentObject(),
         );
 
         if ($context->level > 6) {

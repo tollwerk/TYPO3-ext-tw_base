@@ -17,6 +17,7 @@ namespace Tollwerk\TwBase\ViewHelpers;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Stringable;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 /**
  * Typed access to the arguments and the content of a ViewHelper
@@ -94,5 +95,17 @@ trait TypedArguments
         return ($context?->hasAttribute(ServerRequestInterface::class) ?? false)
             ? $context->getAttribute(ServerRequestInterface::class)
             : null;
+    }
+
+    /**
+     * Content object that renders the template
+     *
+     * @return ContentObjectRenderer|null Content object, or NULL outside of one
+     */
+    protected function contentObject(): ?ContentObjectRenderer
+    {
+        $contentObject = $this->request()?->getAttribute('currentContentObject');
+
+        return $contentObject instanceof ContentObjectRenderer ? $contentObject : null;
     }
 }
