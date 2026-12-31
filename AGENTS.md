@@ -24,4 +24,6 @@ Dieses Projekt übernimmt die Basis der guidelines und diese Profile, wie in `gu
 
 ## Abweichungen von den guidelines
 
-Keine. Eine Abweichung braucht die Freigabe des Maintainers und steht hier mit ihrem Grund.
+Eine Abweichung braucht die Freigabe des Maintainers und steht hier mit ihrem Grund.
+
+- **`File/Attribution` und `Media/Player` melden ihre strukturierten Daten selbst an** (Freigabe von Joschi vom 31.12.2026), entgegen der Regel des Profils `typo3`, nach der Komponenten nicht auf die übrige Seite wirken. Jede Website mit `tw_base` müsste die Angaben zu Dateien und Medien sonst selbst ergänzen.
