@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+## 14.4.0 - 2026-12-31
+
 ### Hinzugefügt
 
 - `base:format.plain` und `Tollwerk\TwBase\Html\PlainText` liefern den Text einer Auszeichnung ohne Tags und Entitäten. Ein „<“ ohne Tag bleibt stehen, etwa in „<3“.
