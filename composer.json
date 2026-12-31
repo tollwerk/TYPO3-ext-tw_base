@@ -3,6 +3,19 @@
     "description": "Headings, structured data, responsive images, link information, file attribution, components and accessible mails for TYPO3",
     "license": "GPL-2.0-or-later",
     "type": "typo3-cms-extension",
+    "authors": [
+        {
+            "name": "tollwerk GmbH",
+            "email": "info@tollwerk.de",
+            "homepage": "https://tollwerk.de"
+        },
+        {
+            "name": "Joschi Kuphal",
+            "email": "joschi@tollwerk.de",
+            "homepage": "https://jkphl.is",
+            "role": "Developer"
+        }
+    ],
     "require": {
         "php": "^8.5",
         "tijsverkoyen/css-to-inline-styles": "^2.4",
@@ -14,21 +27,21 @@
         "typo3/cms-frontend": "^14.3"
     },
     "require-dev": {
-        "jkphl/html-shrink": "^1.0",
         "phpunit/phpunit": "^13",
         "saschaegerer/phpstan-typo3": "*",
         "ssch/typo3-rector": "^3.18",
         "tollwerk/guidelines": "dev-main",
+        "tollwerk/html-shrink": "^2.0",
         "typo3/testing-framework": "^9.7"
     },
     "suggest": {
-        "jkphl/html-shrink": "Shrinks the HTML of pages, see config.tx_twbase.shrink"
+        "tollwerk/html-shrink": "Shrinks the HTML of pages, see config.tx_twbase.shrink"
     },
     "repositories": [
         {
             "name": "html-shrink",
             "type": "vcs",
-            "url": "git@code.tollwerk.net:joschi-kuphal/html-shrink.git"
+            "url": "git@code.tollwerk.net:tollwerk/composer/html-shrink.git"
         },
         {
             "name": "tollwerk-guidelines",

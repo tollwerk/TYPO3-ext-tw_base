@@ -6,7 +6,7 @@
  * @author    Joschi Kuphal <joschi@tollwerk.de>
  * @copyright 2026 tollwerk GmbH
  * @license   https://spdx.org/licenses/GPL-2.0-or-later.html GPL-2.0-or-later
- * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
+ * @link      https://github.com/tollwerk/TYPO3-ext-tw_base
  */
 const root = document.querySelector('[data-tw-base-media]');
 const interval = 10000;

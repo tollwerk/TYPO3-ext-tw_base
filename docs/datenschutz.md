@@ -1,27 +1,27 @@
-# Datenschutz
+# Privacy
 
-`tw_base` speichert selbst keine personenbezogenen Daten außer den Urheberangaben von Dateien. Die Tabelle `tx_twbase_media` enthält Ergebnisse der Bildoptimierung, `tx_twbase_media_page` und `tx_twbase_media_page_tag` die Adressen und Cache-Tags der Seiten, die der Crawler dafür prüft. Aus einem Besuch gelangt allein die Adresse einer Seite ohne Argumente dorthin, ohne Angaben zur Person. Diese Seite nennt alle Stellen, an denen die Extension solche Daten verarbeitet, für das Verzeichnis der Verarbeitungstätigkeiten einer Website, die sie einsetzt.
+This page names all personal data that `tw_base` processes, for the records of processing activities of a website that uses it. The extension itself stores no personal data except the attribution of files.
 
-## Urheberangaben von Dateien
+## Attribution of files
 
-- **Daten:** Name der Person oder Organisation, die ein Werk geschaffen hat (`creator` von EXT:filemetadata), ihre Adresse im Web (`tx_twbase_creator_url`) und das Jahr der Entstehung, jeweils in den Metadaten einer Datei in `sys_file_metadata`.
-- **Herkunft:** Die Redaktion trägt sie im Backend ein; der Upgrade-Wizard `twBase_attributionFrom4x` überträgt die Werte aus den Spalten von 4.x.
-- **Zweck:** Die Urheberangabe, die Lizenzen wie CC BY verlangen. `twc:file.attribution` zeigt sie öffentlich zusammen mit der Datei, im Markup und in den strukturierten Daten der Seite.
-- **Löschen:** Mit den Metadaten der Datei, also mit der Datei selbst, oder indem die Redaktion die Felder leert. Die alten Spalten von 4.x bleiben, bis der Datenbankvergleich sie entfernt.
+- **Data:** name of the person or organization that created a work (`creator` of `EXT:filemetadata`), their address on the web (`tx_twbase_creator_url`) and the year, in the metadata of a file in `sys_file_metadata`
+- **Origin:** Editors enter them in the backend. The upgrade wizard `twBase_attributionFrom4x` copies the values of version 4.x.
+- **Purpose:** the attribution that licenses such as CC BY require. `twc:file.attribution` publishes it with the file, in the markup and in the structured data of the page.
+- **Deletion:** with the metadata of the file, or when editors empty the fields. The columns of version 4.x stay until the database compare removes them.
 
 ## Mails
 
-- **Daten:** Name und Mailadresse der Empfängerin oder des Empfängers, die die aufrufende Extension dem `Mailer` übergibt, und die Inhalte, die sie in die Mail schreibt; dazu Absender, Kontaktadresse und Impressum aus den Einstellungen der Site.
-- **Zweck:** Der Versand der Mail, die die aufrufende Extension auslöst.
-- **Speichern und Löschen:** `tw_base` speichert nichts davon. Die Mail geht an den Mailer von TYPO3; ob sie dort in einer Warteschlange oder einem Log bleibt, entscheidet die Konfiguration der Installation unter `$GLOBALS['TYPO3_CONF_VARS']['MAIL']`. Die Warnung im Log, wenn das Impressum fehlt, nennt nur die Seite und die Site.
+- **Data:** name and mail address of the recipient and the content of the mail, as the calling extension passes them to the `Mailer`, and the sender, the contact address and the imprint from the settings of the site
+- **Purpose:** sending the mail
+- **Storage:** `tw_base` stores none of these data. The configuration of TYPO3 decides whether a mail stays in a queue or a log.
 
-## Optimierung durch lean-media
+## Optimization with lean-media
 
-- **Daten:** Bilder, Vektorgrafiken und MP4-Dateien aus öffentlichen Speichern der Dateiverwaltung, auf denen Personen zu sehen oder zu hören sein können. Dateien aus Speichern, die nicht öffentlich sind, gehen nicht an lean-media. lean-media liest die Dateien aus dem Ordner der Website; `tw_base` überträgt allein den Pfad und die gewünschten Breiten. Die Tabelle `tx_twbase_media` hält je Datei die Hashes, den Zustand und die Liste der erzeugten Dateien, keine Inhalte.
-- **Zweck:** Kleinere Dateien für die Ausgabe der Seiten.
-- **Empfänger:** Der Dienst lean-media unter der Adresse aus `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia']['url']`, im Betrieb der Website selbst. Die erzeugten Fassungen eines Rasterbildes enthalten keine Metadaten wie EXIF, XMP oder Ortsangaben. Die Metadaten der Eingabe behalten nach der Spezifikation von lean-media ein animiertes Bild, das unverändert übernommen wird, eine Vektorgrafik, die SVGO nicht verkleinert, und ein MP4 mit dem Inhaltsverzeichnis vorn, das die Datei in der Dateiverwaltung ersetzt.
-- **Löschen:** lean-media löscht ein Ergebnis, sobald `tw_base` alle Dateien abgeholt hat, und ein nicht abgeholtes nach 24 Stunden. Die erzeugten Dateien liegen danach allein unter `public/media/`. Wird eine Datei gelöscht oder ihr Inhalt ersetzt, entfernt `tw_base` ihre Zeilen in `tx_twbase_media` und die erzeugten Dateien, die keine andere Datei mit demselben Inhalt nutzt, und leert den Cache der Seiten, die sie zeigen.
+This only applies to websites that use the service [lean-media](https://github.com/tollwerk/lean-media).
 
-## Sonst
+- **Data:** images, vector graphics, MP4 and MP3 files from public storages, which can show or record people. `tw_base` sends only the path of a file and the widths. `tx_twbase_media` holds hashes, the state and the list of the results for each file.
+- **Recipient:** the service at the address in the configuration, which the operator of the website chooses
+- **Metadata:** The versions of a raster image contain no metadata such as EXIF, XMP or the place. The metadata stay in an animated image that lean-media does not change, in a vector graphic that it cannot shrink, and in an MP4 whose index it moves to the beginning.
+- **Deletion:** lean-media deletes a result as soon as `tw_base` has fetched it, or after 24 hours. If a file is deleted or replaced, `tw_base` removes its rows and the results that no other file uses.
 
-Strukturierte Daten, Überschriften, Bilder und Links geben aus, was Templates und Datensätze ihnen übergeben, und speichern nichts. Die Beispiele der Komponenten laden Datensätze, die ihre Definition nennt, und legen keine an.
+`tx_twbase_media_page` and `tx_twbase_media_page_tag` hold the addresses and cache tags of the pages that the crawler checks. A visit adds only the address of a page without arguments, and nothing about the visitor.

@@ -8,7 +8,7 @@
  * @author    Joschi Kuphal <joschi@tollwerk.de>
  * @copyright 2026 tollwerk GmbH
  * @license   https://spdx.org/licenses/GPL-2.0-or-later.html GPL-2.0-or-later
- * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
+ * @link      https://github.com/tollwerk/TYPO3-ext-tw_base
  */
 
 declare(strict_types=1);
@@ -16,15 +16,15 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\Html;
 
 use InvalidArgumentException;
-use Jkphl\HtmlShrink\Html;
-use Jkphl\HtmlShrink\Option;
-use Jkphl\HtmlShrink\Shrinker;
-use Jkphl\HtmlShrink\Sourceopt;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Tollwerk\HtmlShrink\Html;
+use Tollwerk\HtmlShrink\Option;
+use Tollwerk\HtmlShrink\Shrinker;
+use Tollwerk\HtmlShrink\Sourceopt;
 use Tollwerk\TwBase\Component\PageOptions;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use TYPO3\CMS\Core\Attribute\AsAllowedCallable;
@@ -50,7 +50,7 @@ use TYPO3\CMS\Frontend\Page\PageParts;
  * @author    Joschi Kuphal <joschi@tollwerk.de>
  * @copyright 2026 tollwerk GmbH
  * @license   https://spdx.org/licenses/GPL-2.0-or-later.html GPL-2.0-or-later
- * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
+ * @link      https://github.com/tollwerk/TYPO3-ext-tw_base
  */
 final readonly class PageShrinker implements MiddlewareInterface
 {

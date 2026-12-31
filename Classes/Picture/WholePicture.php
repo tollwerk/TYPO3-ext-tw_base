@@ -8,7 +8,7 @@
  * @author    Joschi Kuphal <joschi@tollwerk.de>
  * @copyright 2026 tollwerk GmbH
  * @license   https://spdx.org/licenses/GPL-2.0-or-later.html GPL-2.0-or-later
- * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
+ * @link      https://github.com/tollwerk/TYPO3-ext-tw_base
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use TYPO3\CMS\Extbase\Service\ImageService;
  * @author    Joschi Kuphal <joschi@tollwerk.de>
  * @copyright 2026 tollwerk GmbH
  * @license   https://spdx.org/licenses/GPL-2.0-or-later.html GPL-2.0-or-later
- * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
+ * @link      https://github.com/tollwerk/TYPO3-ext-tw_base
  */
 final readonly class WholePicture
 {
