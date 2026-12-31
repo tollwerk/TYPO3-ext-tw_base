@@ -35,6 +35,7 @@ use Tollwerk\TwBase\Media\MediaRepository;
 use Tollwerk\TwBase\Media\MediaResult;
 use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Media\Message\ProcessMedium;
+use Tollwerk\TwBase\Record\Field;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheGroupException;
 use TYPO3\CMS\Core\Resource\Exception\InvalidUidException;
 use TYPO3\CMS\Core\Resource\File;
@@ -145,7 +146,7 @@ final readonly class ProcessMediumHandler
             return;
         }
 
-        $this->again($message->uid, MediaRepository::number($row, 'attempts') + 1);
+        $this->again($message->uid, Field::number($row, 'attempts') + 1);
     }
 
     /**
@@ -160,18 +161,18 @@ final readonly class ProcessMediumHandler
      */
     private function step(int $uid, array $row): bool
     {
-        $file = $this->resources->getFileObject(MediaRepository::number($row, 'file'));
-        if ($this->adopt($uid, $file, MediaRepository::text($row, 'sha256'), MediaRepository::text($row, 'recipe'))) {
+        $file = $this->resources->getFileObject(Field::number($row, 'file'));
+        if ($this->adopt($uid, $file, Field::text($row, 'sha256'), Field::text($row, 'recipe'))) {
             return true;
         }
 
         try {
-            $job = (MediaRepository::text($row, 'job') === '')
+            $job = (Field::text($row, 'job') === '')
                 ? $this->leanMedia->submit(
                     $file->getForLocalProcessing(false),
-                    self::recipe(MediaRepository::text($row, 'spec')),
+                    self::recipe(Field::text($row, 'spec')),
                 )
-                : $this->leanMedia->job(MediaRepository::text($row, 'job'));
+                : $this->leanMedia->job(Field::text($row, 'job'));
             $this->repository->update($uid, [
                 'job' => $job->id,
                 'sha256' => $job->sha256,
@@ -182,7 +183,7 @@ final readonly class ProcessMediumHandler
                 $this->finish($uid, $file, $job);
             }
         } catch (UnexpectedValueException $exception) {
-            if (MediaRepository::text($row, 'job') === '') {
+            if (Field::text($row, 'job') === '') {
                 throw $exception;
             }
 
@@ -217,7 +218,7 @@ final readonly class ProcessMediumHandler
     private function adopt(int $uid, File $file, string $sha256, string $recipe): bool
     {
         $done = (($sha256 === '') || ($recipe === '')) ? null : $this->repository->done($sha256, $recipe);
-        $data = json_decode(MediaRepository::text($done ?? [], 'result'), true);
+        $data = json_decode(Field::text($done ?? [], 'result'), true);
         if (!\is_array($data) || isset($data['faststart'])) {
             return false;
         }
@@ -230,7 +231,7 @@ final readonly class ProcessMediumHandler
 
         $this->repository->update($uid, [
             'state' => 'done',
-            'result' => MediaRepository::text($done ?? [], 'result'),
+            'result' => Field::text($done ?? [], 'result'),
         ]);
         $this->media->refresh($file->getUid());
 

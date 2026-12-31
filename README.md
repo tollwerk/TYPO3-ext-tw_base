@@ -187,6 +187,20 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['iconFolders'][100] = 'EXT:tol
 - **`excludeTypes`** nennt Seitentypen, die das Markup nicht bekommen.
 - **Grenze:** Der Inhalt darf kein `<script>` enthalten, denn dessen Ende beendet auch den Datenblock.
 
+## Text ohne Auszeichnung
+
+`base:format.plain` macht aus Auszeichnung eine Zeile Text, etwa für ein Attribut, einen Titel oder die strukturierten Daten:
+
+```html
+<a href="{uri}" title="{record.header -> base:format.plain()}">…</a>
+```
+
+Tags fallen weg, Entitäten werden zu Zeichen, und ein „<“ ohne Tag bleibt stehen, etwa in „<3“. Mit `lines: 1` behält der Text seine Umbrüche, etwa in einer Abschrift. Fluid maskiert das Ergebnis wie jeden anderen Wert. In PHP und als `postUserFunc` in TypoScript liefert `Tollwerk\TwBase\Html\PlainText->of` dasselbe, `PlainText::spaced()` behält Leerraum und Umbrüche, etwa für Quelltext.
+
+## Felder eines Datensatzes
+
+`Tollwerk\TwBase\Record\Field` liest ein Feld als Text (`Field::text($record, 'title')`) oder als Zahl (`Field::number($record, 'uid')`), gleich welchen Typ die Datenbank liefert; ein fehlendes Feld ist leer oder 0. `Field::string()` und `Field::integer()` tun dasselbe mit einem einzelnen Wert.
+
 ## Mails
 
 `Tollwerk\TwBase\Mail\Mailer` verschickt Mails mit `FluidEmail` des Core, immer als Text und als HTML. Der Mailer erzeugt sie mit der `TemplatedEmailFactory`, also gelten auch die Pfade einer Site in `email.templateRootPaths` und `email.layoutRootPaths`. Eine Extension legt ihre Vorlagen unter einer eigenen Zahl in `$GLOBALS['TYPO3_CONF_VARS']['MAIL']['templateRootPaths']` ab, denn TYPO3 ordnet die Pfade nach ihren Zahlen und hängt die einer Site mit der nächsten Zahl an; ein Schlüssel aus Text bricht die Mails aller Extensions ab. Der Core belegt 0 und 10, `tw_base` legt sein Layout unter 20 ab. Eine Vorlage hat je eine Datei `.fluid.html` und `.fluid.txt` mit `<f:layout name="TwBase" />`, dem Abschnitt `Main` und dem Abschnitt `Reason`, der in einem Satz sagt, warum die Person die Mail bekommt:

@@ -20,7 +20,7 @@ if (!defined('TYPO3')) {
     die();
 }
 
-// Alternative texts are required, as in earlier major versions, also for videos
+// Alternative texts are required, also for videos
 $GLOBALS['TCA'] = array_replace_recursive(
     (array) ($GLOBALS['TCA'] ?? []),
     ['sys_file_metadata' => ['columns' => ['alternative' => ['config' => ['required' => true]]]]],

@@ -8,9 +8,9 @@
 <f:argument name="preload" type="string" optional="1" default="metadata" description="What the browser loads before the medium plays: none, metadata or auto" />
 <f:argument name="class" type="string" optional="1" description="Further classes" />
 <f:comment>
-    Video or audio from the own server, as in tw_base 4.x (Partials/Media/Rendering/Videoplus.html): the browser loads the
-    metadata at once unless "preload" says otherwise, the text tracks are those of the element, and the fallback text or a link to the file replaces it
-    in browsers without it. The structured data of the page learn the medium with its files, captions and transcripts.
+    Video or audio from the own server: the browser loads the metadata at once unless "preload" says otherwise, the text
+    tracks are those of the element, and the fallback text or a link to the file replaces it in browsers without it. The
+    structured data of the page learn the medium with its files, captions and transcripts.
     The transcripts themselves are for the page to show. Fluid escapes no value inside the children of f:variable, so
     each part escapes its values itself.
 </f:comment>
@@ -32,7 +32,7 @@
     </f:for>
     <f:for each="{tracks}" as="track">
         <f:if condition="{track.data.kind} == 'transcript'">
-            <f:then><base:structuredData.add id="{uri}" key="transcript" value="{track.data.transcript -> f:format.stripTags() -> f:format.htmlentitiesDecode() -> f:format.trim()}" /></f:then>
+            <f:then><base:structuredData.add id="{uri}" key="transcript" value="{track.data.transcript -> base:format.plain(lines: 1)}" /></f:then>
             <f:else if="{track.files.0}">
                 <f:variable name="trackLanguage" value="{f:if(condition: track.data.language, then: track.data.language, else: language)}" />
                 <f:if condition="{track.data.kind} == 'captions'">

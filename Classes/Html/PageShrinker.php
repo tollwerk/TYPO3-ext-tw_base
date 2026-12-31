@@ -25,11 +25,11 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Tollwerk\TwBase\Component\PageOptions;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use TYPO3\CMS\Core\Attribute\AsAllowedCallable;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Http\StreamFactory;
-use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
 use TYPO3\CMS\Frontend\Event\AfterCacheableContentIsGeneratedEvent;
@@ -267,9 +267,7 @@ final readonly class PageShrinker implements MiddlewareInterface
      */
     private function conf(ServerRequestInterface $request): array
     {
-        $typoScript = $request->getAttribute('frontend.typoscript');
-        $options = $typoScript instanceof FrontendTypoScript ? $typoScript->getConfigArray()['tx_twbase.'] ?? [] : [];
-        $options = is_array($options) ? $options : [];
+        $options = PageOptions::of($request);
 
         return ['shrink' => $options['shrink'] ?? '', 'shrink.' => $options['shrink.'] ?? []];
     }

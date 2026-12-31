@@ -22,7 +22,6 @@ use TYPO3\CMS\Core\SystemResource\Exception\SystemResourceException;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
 use TYPO3\CMS\Core\SystemResource\Publishing\UriGenerationOptions;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
-use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -223,9 +222,7 @@ final class Bundles
      */
     private function manifest(?ServerRequestInterface $request): ?BundleManifest
     {
-        $typoScript = $request?->getAttribute('frontend.typoscript');
-        $options = $typoScript instanceof FrontendTypoScript ? $typoScript->getConfigArray()['tx_twbase.'] ?? [] : [];
-        $path = \is_array($options) ? $options['bundles'] ?? '' : '';
+        $path = PageOptions::of($request)['bundles'] ?? '';
         if (!\is_string($path) || '' === $path) {
             return null;
         }

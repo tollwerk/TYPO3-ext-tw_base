@@ -140,6 +140,44 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
+     * The text of a markup is escaped once when the template writes it, and a variable holds it as it is
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testTheTextOfAMarkupIsEscapedOnce(): void
+    {
+        $template = '<p title="{title -> base:format.plain()}">{title -> base:format.plain()}</p>'
+            . '<f:variable name="text" value="{title -> base:format.plain()}" />{text}';
+        $variables = ['title' => "Wir <3 <em>Kopf</em> &amp;\nFuß"];
+
+        self::assertSame(
+            '<p title="Wir &lt;3 Kopf &amp; Fuß">Wir &lt;3 Kopf &amp; Fuß</p>Wir &lt;3 Kopf &amp; Fuß',
+            $this->render($template, $variables),
+        );
+    }
+
+    /**
+     * The text of a markup keeps its lines on request, as a transcript does
+     *
+     * @return void
+     *
+     * @throws ContainerExceptionInterface If a service is missing
+     * @throws InvalidArgumentException If the request is invalid
+     */
+    public function testTheTextOfAMarkupKeepsItsLines(): void
+    {
+        $variables = ['text' => "<b>Ada:</b> Servus!\nJo: Hallo &amp; danke\n"];
+
+        self::assertSame(
+            "Ada: Servus!\nJo: Hallo &amp; danke",
+            $this->render('{text -> base:format.plain(lines: 1)}', $variables),
+        );
+    }
+
+    /**
      * Templates with markup that needs JavaScript, and what a page of type 2800 has of it
      *
      * @return iterable<string, array{string, string}>
@@ -625,8 +663,8 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
-     * Every file that the fields of video, audio and their tracks allow is a file TYPO3 accepts, with the type of the
-     * former website for playlists and M4A
+     * Every file that the fields of video, audio and their tracks allow is a file TYPO3 accepts, with a type of its own
+     * for playlists and M4A
      *
      * @return void
      */

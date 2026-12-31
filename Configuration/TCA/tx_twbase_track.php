@@ -72,7 +72,7 @@ return [
                 'default' => '',
             ],
         ],
-        // Whether the page shows the track; structured data name it in any case, as in tw_base 4.x
+        // Whether the page shows the track; structured data name it in any case
         'render' => [
             'label' => 'tw_base.db:tx_twbase_track.render',
             'config' => ['type' => 'check', 'renderType' => 'checkboxToggle', 'default' => 1],

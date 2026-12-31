@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\ViewHelpers;
 
 use Tollwerk\TwBase\Media\MediaService;
-use TYPO3\CMS\Core\Cache\CacheDataCollector;
-use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\FileReference;
@@ -88,11 +86,6 @@ trait FileArguments
      */
     protected function tag(File $file): void
     {
-        $collector = $this->request()?->getAttribute('frontend.cache.collector');
-        if (!($collector instanceof CacheDataCollector)) {
-            return;
-        }
-
-        $collector->addCacheTags(new CacheTag(MediaService::TAG . $file->getUid()));
+        MediaService::tag($file, $this->request());
     }
 }

@@ -36,8 +36,15 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * @link      https://code.tollwerk.net/tollwerk/typo3/extensions/tw-base
  */
 #[Autoconfigure(public: true)]
-final readonly class IconLibrary
+final class IconLibrary
 {
+    /**
+     * Paths of the icons by name, once the folders are read
+     *
+     * @var array<string, string>|null
+     */
+    private ?array $files = null;
+
     /**
      * One icon
      *
@@ -106,6 +113,10 @@ final readonly class IconLibrary
      */
     private function files(): array
     {
+        if (null !== $this->files) {
+            return $this->files;
+        }
+
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         $extensions = \is_array($configuration) ? $configuration['EXTCONF'] ?? null : null;
         $settings = \is_array($extensions) ? $extensions['tw_base'] ?? null : null;
@@ -122,6 +133,7 @@ final readonly class IconLibrary
         }
 
         ksort($files);
+        $this->files = $files;
 
         return $files;
     }

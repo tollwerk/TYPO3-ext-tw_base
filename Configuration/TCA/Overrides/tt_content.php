@@ -54,8 +54,8 @@ ExtensionManagementUtility::addTCAcolumns('tt_content', [
     ],
 ]);
 
-// Video and audio from the own server, as in tw_base 4.x: the sources, a still image for the video and the text
-// tracks; the text is the fallback for browsers without the element
+// Video and audio from the own server: the sources, a still image for the video and the text tracks; the text is the
+// fallback for browsers without the element
 ExtensionManagementUtility::addTCAcolumns('tt_content', [
     'tx_twbase_tracks' => [
         'label' => 'tw_base.db:tt_content.tx_twbase_tracks',

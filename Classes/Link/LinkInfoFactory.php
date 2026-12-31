@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Tollwerk\TwBase\Link;
 
+use Tollwerk\TwBase\Record\Field;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
@@ -70,8 +71,8 @@ final readonly class LinkInfoFactory
         return match ($type) {
             'url' => $this->url($target, $data, $site),
             'email' => $this->email($target, $data),
-            'telephone' => new LinkInfo($type, $target, phone: $this->string($data, 'telephone')),
-            'page' => new LinkInfo($type, $target, page: (int) $this->string($data, 'pageuid')),
+            'telephone' => new LinkInfo($type, $target, phone: Field::text($data, 'telephone')),
+            'page' => new LinkInfo($type, $target, page: Field::number($data, 'pageuid')),
             'file' => new LinkInfo(
                 $type,
                 $target,
@@ -92,7 +93,7 @@ final readonly class LinkInfoFactory
      */
     private function url(string $target, array $data, ?Site $site): LinkInfo
     {
-        $host = parse_url($this->string($data, 'url'), PHP_URL_HOST);
+        $host = parse_url(Field::text($data, 'url'), PHP_URL_HOST);
         $host = \is_string($host) ? strtolower($host) : null;
 
         return new LinkInfo(
@@ -137,24 +138,9 @@ final readonly class LinkInfoFactory
      */
     private function email(string $target, array $data): LinkInfo
     {
-        $email = $this->string($data, 'email');
+        $email = Field::text($data, 'email');
         $at = strrpos($email, '@');
 
         return new LinkInfo('email', $target, host: ($at === false) ? null : substr($email, $at + 1), email: $email);
-    }
-
-    /**
-     * String value of the resolved target
-     *
-     * @param array<mixed> $data Resolved target
-     * @param string       $key  Key
-     *
-     * @return string
-     */
-    private function string(array $data, string $key): string
-    {
-        $value = $data[$key] ?? '';
-
-        return \is_scalar($value) ? (string) $value : '';
     }
 }

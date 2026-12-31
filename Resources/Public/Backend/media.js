@@ -13,27 +13,33 @@ const interval = 10000;
 let timer = 0;
 
 /**
+ * The module as the server shows it now, empty if the server does not answer; the next update tries again
+ *
+ * @param {URL} address Address of the module
+ *
+ * @return {Promise<string>}
+ */
+const load = (address) => fetch(address, { credentials: 'same-origin' })
+    .then((response) => (response.ok ? response.text() : ''))
+    .catch(() => '');
+
+/**
  * Take over the parts of the module that have changed
  *
  * @return {Promise<void>}
  */
 const update = async () => {
-    try {
-        // Without a visit of the user, the session must end in its time
-        const address = new URL(window.location.href);
-        address.searchParams.set('skipSessionUpdate', '1');
-        const response = await fetch(address, { credentials: 'same-origin' });
-        const page = new DOMParser().parseFromString(response.ok ? await response.text() : '', 'text/html');
-        const parts = page.querySelectorAll('[data-tw-base-media-part]');
-        root.querySelectorAll('[data-tw-base-media-part]').forEach((part, index) => {
-            // An unchanged status stays, so that a screen reader does not announce it again
-            if (parts[index] && (parts[index].innerHTML !== part.innerHTML)) {
-                part.innerHTML = parts[index].innerHTML;
-            }
-        });
-    } catch {
-        // The next update tries again
-    }
+    // Without a visit of the user, the session must end in its time
+    const address = new URL(window.location.href);
+    address.searchParams.set('skipSessionUpdate', '1');
+    const page = new DOMParser().parseFromString(await load(address), 'text/html');
+    const parts = page.querySelectorAll('[data-tw-base-media-part]');
+    root.querySelectorAll('[data-tw-base-media-part]').forEach((part, index) => {
+        // An unchanged status stays, so that a screen reader does not announce it again
+        if (parts[index] && (parts[index].innerHTML !== part.innerHTML)) {
+            part.innerHTML = parts[index].innerHTML;
+        }
+    });
 };
 
 if (root !== null) {

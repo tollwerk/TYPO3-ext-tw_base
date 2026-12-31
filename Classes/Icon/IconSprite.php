@@ -29,8 +29,8 @@ use TYPO3\CMS\Core\Http\StreamFactory;
 /**
  * Puts the icons of a page into its markup: one that the page has several times into a sprite at its beginning, which
  * all of its places refer to, and one that it has only once into its place. An icon with a class in its drawing goes
- * into every place, as the former extension wrote each icon: the stylesheet of the page reaches its parts there, but
- * not through a reference, such as the tick of a checked box.
+ * into every place: the stylesheet of the page reaches its parts there, but not through a reference, such as the tick
+ * of a checked box.
  *
  * This happens in the complete page, as uncached parts such as a form may have icons, too.
  *

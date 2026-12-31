@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an der Extension. Das Format folgt [Keep a Change
 
 ## Unreleased
 
+### Hinzugefügt
+
+- `base:format.plain` und `Tollwerk\TwBase\Html\PlainText` liefern den Text einer Auszeichnung ohne Tags und Entitäten. Ein „<“ ohne Tag bleibt stehen, etwa in „<3“.
+- `Tollwerk\TwBase\Record\Field` liest ein Feld eines Datensatzes als Text oder Zahl, gleich welchen Typ die Datenbank liefert.
+- `Tollwerk\TwBase\Component\PageOptions` liefert die Optionen aus `config.tx_twbase` einer Seite und die Angabe zu ihren Stylesheets und Skripten.
+
+### Geändert
+
+- Die Symbolbibliothek liest ihre Ordner einmal je Anfrage statt einmal je Symbol.
+
 ## 14.3.1 - 2026-12-30
 
 ### Geändert

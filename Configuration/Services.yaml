@@ -9,11 +9,14 @@ services:
     exclude:
       - '../Classes/Component/BundleManifest.php'
       - '../Classes/Component/Component.php'
+      - '../Classes/Component/PageOptions.php'
       - '../Classes/Component/Resources.php'
       - '../Classes/FileMetadata/Attribution.php'
       - '../Classes/FileMetadata/License.php'
       - '../Classes/Heading/HeadingContext.php'
+      - '../Classes/Html/PlainText.php'
       - '../Classes/Icon/Icon.php'
+      - '../Classes/Link/PublicUrl.php'
       - '../Classes/Mail/MailDefinition.php'
       - '../Classes/Mail/MailExample.php'
       - '../Classes/Media/Job.php'
@@ -24,6 +27,7 @@ services:
       - '../Classes/Media/Preview.php'
       - '../Classes/Picture/Breakpoint.php'
       - '../Classes/Picture/PictureSources.php'
+      - '../Classes/Record/Field.php'
 
   # lean-media over HTTP; tests replace it with a double
   Tollwerk\TwBase\Media\LeanMedia:

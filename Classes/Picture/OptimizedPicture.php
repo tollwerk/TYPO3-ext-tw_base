@@ -33,10 +33,9 @@ use TYPO3\CMS\Core\Resource\FileInterface;
  *
  * The result of the file for the crop and the widths of the breakpoint: a source for each format that is smaller than
  * the optimized original, the most economical first, and the optimized original as fallback. Only the image of a
- * picture asks for a preview and carries it, so a breakpoint shows the preview of the image's crop, as on the former
- * website. Without a result the request goes into the queue, and TYPO3 renders
- * the breakpoint; a failure of the database or the queue goes into the log and costs the page only the optimized
- * files.
+ * picture asks for a preview and carries it, so a breakpoint shows the preview of the image's crop. Without a result
+ * the request goes into the queue, and TYPO3 renders the breakpoint; a failure of the database or the queue goes into
+ * the log and costs the page only the optimized files.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase

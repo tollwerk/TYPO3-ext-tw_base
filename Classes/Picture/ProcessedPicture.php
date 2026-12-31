@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\Picture;
 
 use Tollwerk\TwBase\Exception\ViewHelperException;
+use Tollwerk\TwBase\Record\Field;
 use TYPO3\CMS\Core\Html\Srcset\SrcsetAttribute;
 use TYPO3\CMS\Core\Html\Srcset\SrcsetCandidate;
 use TYPO3\CMS\Core\Html\Srcset\WidthSrcsetCandidate;
@@ -73,7 +74,7 @@ final readonly class ProcessedPicture
         $area = $breakpoint->area($image);
         $crop = $area->isEmpty() ? null : $area->makeAbsoluteBasedOnFile($image);
         // Even if TYPO3 scales images up, no candidate is wider than the image or its area
-        $maxWidth = (int) round($crop?->getWidth() ?? (float) self::text($image->getProperty('width')));
+        $maxWidth = (int) round($crop?->getWidth() ?? Field::integer($image->getProperty('width')));
         $sources = [];
         foreach (GeneralUtility::trimExplode(',', strtolower($formats), true) as $format) {
             $type = self::FORMATS[$format] ?? null;
@@ -108,8 +109,8 @@ final readonly class ProcessedPicture
             $sources,
             $src,
             $srcset->generateSrcset(),
-            (int) self::text($fallback->getProperty('width')),
-            (int) self::text($fallback->getProperty('height')),
+            Field::integer($fallback->getProperty('width')),
+            Field::integer($fallback->getProperty('height')),
         );
     }
 
@@ -170,18 +171,6 @@ final readonly class ProcessedPicture
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         $graphics = \is_array($configuration) ? ($configuration['GFX'] ?? null) : null;
 
-        return \is_array($graphics) ? self::text($graphics['imagefile_ext'] ?? '') : '';
-    }
-
-    /**
-     * Value as text
-     *
-     * @param mixed $value Value
-     *
-     * @return string Text, or an empty string if the value is not scalar
-     */
-    private static function text(mixed $value): string
-    {
-        return \is_scalar($value) ? (string) $value : '';
+        return \is_array($graphics) ? Field::string($graphics['imagefile_ext'] ?? '') : '';
     }
 }

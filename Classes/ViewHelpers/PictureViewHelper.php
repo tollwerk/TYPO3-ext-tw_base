@@ -17,6 +17,7 @@ namespace Tollwerk\TwBase\ViewHelpers;
 
 use Override;
 use RuntimeException;
+use Tollwerk\TwBase\Component\PageOptions;
 use Tollwerk\TwBase\Exception\ViewHelperException;
 use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\Page\PageCollection;
@@ -24,10 +25,10 @@ use Tollwerk\TwBase\Picture\Breakpoint;
 use Tollwerk\TwBase\Picture\OptimizedPicture;
 use Tollwerk\TwBase\Picture\PictureSources;
 use Tollwerk\TwBase\Picture\ProcessedPicture;
+use Tollwerk\TwBase\Record\Field;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
-use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Extbase\Service\ImageService;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 use TYPO3Fluid\Fluid\Core\ViewHelper\TagBuilder;
@@ -45,7 +46,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\TagBuilder;
  *
  * With a result of lean-media for the image, its crop and widths, a breakpoint offers its files instead: a source for
  * each format that is smaller than the optimized original, the most economical first, and the optimized original as
- * fallback; a vector graphic is the one optimized by SVGO. Without a result, TYPO3 processes the image as before and
+ * fallback; a vector graphic is the one optimized by SVGO. Without a result, TYPO3 processes the image and
  * the request goes into the queue of lean-media; the argument "formats" applies to TYPO3 alone. If lean-media drew a
  * preview of the image, it lies beneath the picture until the image covers it; a page without the stylesheets of
  * tw-base leaves it out.
@@ -133,7 +134,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
             return '';
         }
 
-        $this->tag->addAttribute('alt', $this->text($this->arguments['alt'] ?? $image->getProperty('alternative')));
+        $this->tag->addAttribute('alt', Field::string($this->arguments['alt'] ?? $image->getProperty('alternative')));
         $this->tag->addAttribute('loading', $this->stringArgument('loading') ?? '');
         $this->tag->addAttribute('decoding', 'async');
         if ($file instanceof File) {
@@ -174,7 +175,7 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         $markup .= $this->sourceTags($breakpoint, $sources);
         $picture = '<picture>' . $markup . $this->tag->render() . '</picture>';
         // Without the stylesheet, the preview would stand beside the image instead of beneath it
-        if (($sources->preview === null) || !$this->resourcesWanted()) {
+        if (($sources->preview === null) || !PageOptions::resources($this->request())) {
             return $picture;
         }
 
@@ -290,44 +291,19 @@ final class PictureViewHelper extends AbstractTagBasedViewHelper
         $breakpoints = [];
         foreach ((array) ($this->arguments['breakpoints'] ?? []) as $settings) {
             $settings = \is_array($settings) ? $settings : [];
-            $media = $this->text($settings['media'] ?? '');
+            $media = Field::string($settings['media'] ?? '');
             if (trim($media) === '') {
                 throw new ViewHelperException('A breakpoint needs a media query', 1797000101);
             }
 
             $breakpoints[] = new Breakpoint(
                 $media,
-                $this->text($settings['cropVariant'] ?? $this->stringArgument('cropVariant')),
-                $this->text($settings['srcset'] ?? $this->stringArgument('srcset')),
-                $this->text($settings['sizes'] ?? $this->stringArgument('sizes')),
+                Field::string($settings['cropVariant'] ?? $this->stringArgument('cropVariant')),
+                Field::string($settings['srcset'] ?? $this->stringArgument('srcset')),
+                Field::string($settings['sizes'] ?? $this->stringArgument('sizes')),
             );
         }
 
         return $breakpoints;
-    }
-
-    /**
-     * Whether the page gets the stylesheets of tw-base, as config.tx_twbase.resources of its TypoScript says
-     *
-     * @return boolean
-     */
-    private function resourcesWanted(): bool
-    {
-        $typoScript = $this->request()?->getAttribute('frontend.typoscript');
-        $options = $typoScript instanceof FrontendTypoScript ? $typoScript->getConfigArray()['tx_twbase.'] ?? [] : [];
-
-        return !\is_array($options) || ($options['resources'] ?? '') !== '0';
-    }
-
-    /**
-     * Value as text
-     *
-     * @param mixed $value Value
-     *
-     * @return string Text, or an empty string if the value is not scalar
-     */
-    private function text(mixed $value): string
-    {
-        return \is_scalar($value) ? (string) $value : '';
     }
 }

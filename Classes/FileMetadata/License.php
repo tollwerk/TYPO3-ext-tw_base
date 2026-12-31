@@ -20,8 +20,7 @@ use Closure;
 /**
  * Licence of a file
  *
- * The values are those of earlier major versions. Creative Commons licences are taken as version 4.0, the current one,
- * since the files never stated a version.
+ * Creative Commons licences are taken as version 4.0, the current one, since the files state none.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase

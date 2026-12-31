@@ -17,13 +17,17 @@ namespace Tollwerk\TwBase\Media;
 
 use Doctrine\DBAL\Exception as DatabaseException;
 use JsonException;
+use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Symfony\Component\Messenger\Exception\ExceptionInterface as MessengerException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use Tollwerk\TwBase\Media\Message\ProcessMedium;
 use Tollwerk\TwBase\Media\Page\PageRegister;
+use Tollwerk\TwBase\Record\Field;
+use TYPO3\CMS\Core\Cache\CacheDataCollector;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheGroupException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -95,6 +99,24 @@ final readonly class MediaService
     ) {}
 
     /**
+     * Give a page the cache tag of a file, so that it renders again when a result of lean-media arrives
+     *
+     * @param File                        $file    File
+     * @param ServerRequestInterface|null $request Request of the page
+     *
+     * @return void
+     */
+    public static function tag(File $file, ?ServerRequestInterface $request): void
+    {
+        $collector = $request?->getAttribute('frontend.cache.collector');
+        if (!$collector instanceof CacheDataCollector) {
+            return;
+        }
+
+        $collector->addCacheTags(new CacheTag(self::TAG . $file->getUid()));
+    }
+
+    /**
      * The result of a file and a request, queued if it is missing
      *
      * Without the connection, finished results still count, such as those a stage has published with its content.
@@ -128,7 +150,7 @@ final readonly class MediaService
         if (($result instanceof MediaResult) && !$result->isComplete()) {
             if ($this->configuration->isEnabled()) {
                 // Someone removed files, as with the folder emptied: lean-media produces them again
-                $uid = MediaRepository::number($row, 'uid');
+                $uid = Field::number($row, 'uid');
                 $this->repository->update($uid, ['state' => 'queued', 'job' => '', 'attempts' => 0]);
                 $this->bus->dispatch(new ProcessMedium($uid));
             }
@@ -193,13 +215,13 @@ final readonly class MediaService
     public function forget(File $file, bool $current): void
     {
         foreach ($this->repository->ofFile($file->getUid()) as $row) {
-            if (!$current && (MediaRepository::text($row, 'sha1') === $file->getSha1())) {
+            if (!$current && (Field::text($row, 'sha1') === $file->getSha1())) {
                 continue;
             }
 
-            $this->repository->remove(MediaRepository::number($row, 'uid'));
-            $sha256 = MediaRepository::text($row, 'sha256');
-            $recipe = MediaRepository::text($row, 'recipe');
+            $this->repository->remove(Field::number($row, 'uid'));
+            $sha256 = Field::text($row, 'sha256');
+            $recipe = Field::text($row, 'recipe');
             if (!MediaResult::isHash($sha256) || !MediaResult::isHash($recipe)
                 || ($this->repository->sharing($sha256, $recipe) !== 0)) {
                 continue;
@@ -350,10 +372,10 @@ final readonly class MediaService
      */
     private function fromRow(array $row): ?MediaResult
     {
-        $sha256 = MediaRepository::text($row, 'sha256');
-        $recipe = MediaRepository::text($row, 'recipe');
-        $data = json_decode(MediaRepository::text($row, 'result'), true);
-        if ((MediaRepository::text($row, 'state') !== 'done') || !\is_array($data)
+        $sha256 = Field::text($row, 'sha256');
+        $recipe = Field::text($row, 'recipe');
+        $data = json_decode(Field::text($row, 'result'), true);
+        if ((Field::text($row, 'state') !== 'done') || !\is_array($data)
             || !MediaResult::isHash($sha256) || !MediaResult::isHash($recipe)) {
             return null;
         }

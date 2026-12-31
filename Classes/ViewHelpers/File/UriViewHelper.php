@@ -15,8 +15,8 @@ declare(strict_types=1);
 
 namespace Tollwerk\TwBase\ViewHelpers\File;
 
+use Tollwerk\TwBase\Link\PublicUrl;
 use Tollwerk\TwBase\ViewHelpers\FileArguments;
-use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
@@ -58,20 +58,7 @@ final class UriViewHelper extends AbstractViewHelper
     {
         $file = $this->original($this->arguments['file'] ?? null);
         $url = $file instanceof File ? (string) $file->getPublicUrl() : '';
-        if (($url === '') || (preg_match('%^[a-z][a-z0-9+.-]*://%i', $url) === 1)) {
-            return $url;
-        }
 
-        $params = $this->request()?->getAttribute('normalizedParams');
-        if (!$params instanceof NormalizedParams) {
-            return $url;
-        }
-
-        $absolute = $this->boolArgument('absolute');
-        if (str_starts_with($url, '/')) {
-            return ($absolute ? $params->getRequestHost() : '') . $url;
-        }
-
-        return ($absolute ? $params->getSiteUrl() : $params->getSitePath()) . $url;
+        return PublicUrl::of($url, $this->request(), $this->boolArgument('absolute'));
     }
 }

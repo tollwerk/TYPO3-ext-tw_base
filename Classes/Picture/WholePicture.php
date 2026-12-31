@@ -17,12 +17,10 @@ namespace Tollwerk\TwBase\Picture;
 
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
+use Tollwerk\TwBase\Link\PublicUrl;
 use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\MediaService;
 use Tollwerk\TwBase\Media\Page\PageCollection;
-use TYPO3\CMS\Core\Cache\CacheDataCollector;
-use TYPO3\CMS\Core\Cache\CacheTag;
-use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\FileReference;
@@ -76,22 +74,14 @@ final readonly class WholePicture
             return '';
         }
 
-        $collector = $request->getAttribute('frontend.cache.collector');
-        if ($collector instanceof CacheDataCollector) {
-            $collector->addCacheTags(new CacheTag(MediaService::TAG . $file->getUid()));
-        }
-
+        MediaService::tag($file, $request);
         $width = max([0, ...$this->configuration->widths]);
         $uri = $this->optimized->whole($file, $width)
             // A graphic has no widths, but a copy optimized by SVGO
             ?? $this->optimized->vector($file)
             ?? (PageCollection::of($request) instanceof PageCollection ? '' : $this->processed($file, $width));
-        $params = $request->getAttribute('normalizedParams');
-        if ($uri === '' || preg_match('%^[a-z][a-z0-9+.-]*://%i', $uri) === 1 || !$params instanceof NormalizedParams) {
-            return $uri;
-        }
 
-        return (str_starts_with($uri, '/') ? $params->getRequestHost() : $params->getSiteUrl()) . $uri;
+        return PublicUrl::of($uri, $request);
     }
 
     /**

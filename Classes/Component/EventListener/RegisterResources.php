@@ -16,14 +16,13 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\Component\EventListener;
 
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use Tollwerk\TwBase\Component\Bundles;
 use Tollwerk\TwBase\Component\ComponentLocator;
+use Tollwerk\TwBase\Component\PageOptions;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\SystemResource\Exception\SystemResourceException;
-use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Fluid\Event\RenderComponentEvent;
 
 /**
@@ -74,7 +73,7 @@ final readonly class RegisterResources
     #[AsEventListener('tollwerk/tw-base/register-component-resources')]
     public function __invoke(RenderComponentEvent $event): void
     {
-        if (!$this->wanted($event->getRequest())) {
+        if (!PageOptions::resources($event->getRequest())) {
             return;
         }
 
@@ -107,20 +106,5 @@ final readonly class RegisterResources
         }
 
         $this->bundles->loadModule($resources->module, $event->getRequest());
-    }
-
-    /**
-     * Whether a page gets the resources of its components, as config.tx_twbase.resources of its TypoScript says
-     *
-     * @param ServerRequestInterface|null $request Request
-     *
-     * @return boolean
-     */
-    private function wanted(?ServerRequestInterface $request): bool
-    {
-        $typoScript = $request?->getAttribute('frontend.typoscript');
-        $options = $typoScript instanceof FrontendTypoScript ? $typoScript->getConfigArray()['tx_twbase.'] ?? [] : [];
-
-        return !\is_array($options) || '0' !== ($options['resources'] ?? '');
     }
 }

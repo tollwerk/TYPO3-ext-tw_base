@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Tollwerk\TwBase\FileMetadata;
 
 use Closure;
+use Tollwerk\TwBase\Record\Field;
 
 /**
  * Who made a file and under which licence it may be used
@@ -109,8 +110,6 @@ final readonly class Attribution
      */
     private static function string(array $metadata, string $key): string
     {
-        $value = $metadata[$key] ?? '';
-
-        return \is_scalar($value) ? trim((string) $value) : '';
+        return trim(Field::text($metadata, $key));
     }
 }

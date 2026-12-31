@@ -20,6 +20,7 @@ use Doctrine\DBAL\Exception as DatabaseException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
 use JsonException;
+use Tollwerk\TwBase\Record\Field;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
@@ -321,35 +322,9 @@ final class MediaRepository
 
         return array_map(static fn(array $row): array => [
             'file' => \is_string($row['identifier'] ?? null) ? $row['identifier'] : '',
-            'time' => self::number($row, 'tstamp'),
+            'time' => Field::number($row, 'tstamp'),
             'error' => \is_string($row['error'] ?? null) ? $row['error'] : '',
         ], $rows);
-    }
-
-    /**
-     * Text of a field
-     *
-     * @param array<string, mixed> $row Row
-     * @param string               $key Field
-     *
-     * @return string
-     */
-    public static function text(array $row, string $key): string
-    {
-        return \is_scalar($row[$key] ?? null) ? (string) $row[$key] : '';
-    }
-
-    /**
-     * Number of a field
-     *
-     * @param array<string, mixed> $row Row
-     * @param string               $key Field
-     *
-     * @return integer
-     */
-    public static function number(array $row, string $key): int
-    {
-        return is_numeric($row[$key] ?? null) ? (int) $row[$key] : 0;
     }
 
     /**

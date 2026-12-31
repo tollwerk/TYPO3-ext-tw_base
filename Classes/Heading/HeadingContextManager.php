@@ -47,7 +47,7 @@ final class HeadingContextManager
     ];
 
     /**
-     * Levels from this number on stand for a hidden heading at the next level, as in earlier major versions
+     * Levels from this number on stand for a hidden heading at the next level
      *
      * @var integer
      */
@@ -145,7 +145,7 @@ final class HeadingContextManager
 
         $this->currentLevel = $level;
         $this->previousLevel = $level;
-        // 0 means the type of the level, as in earlier major versions; Fluid also turns an empty integer into 0
+        // 0 means the type of the level, as Fluid turns an empty integer into 0
         $this->currentType = (($visualType ?? 0) > 0) ? $visualType : $level;
         $context = new HeadingContext(
             'heading-' . ++$this->sequence,

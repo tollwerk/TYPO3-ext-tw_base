@@ -35,7 +35,7 @@ if (is_array($configuration)) {
         'SYS' => [
             'messenger' => ['routing' => [ProcessMedium::class => 'doctrine']],
             // The fields of video, audio and their tracks take these files, which TYPO3 does not know by default;
-            // playlists and M4A get the types of the former website, as the element names them in its sources
+            // playlists and M4A get the types that the element names in its sources
             'mediafile_ext' => $extended('mediafile_ext', 'm3u8', 'oga', 'ogv'),
             'textfile_ext' => $extended('textfile_ext', 'vtt'),
             'FileInfo' => ['fileExtensionToMimeType' => ['m3u8' => 'application/x-mpegurl', 'm4a' => 'audio/mp4']],
