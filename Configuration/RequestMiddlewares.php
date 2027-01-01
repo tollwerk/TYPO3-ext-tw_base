@@ -15,10 +15,17 @@ declare(strict_types=1);
 
 use Tollwerk\TwBase\Heading\EventListener\ResetHeadingContext;
 use Tollwerk\TwBase\Html\PageShrinker;
+use Tollwerk\TwBase\Http\UnchangedPage;
 use Tollwerk\TwBase\Icon\IconSprite;
 
 return [
     'frontend' => [
+        // Around every middleware that changes the content or measures it
+        'tollwerk/tw-base/unchanged-page' => [
+            'target' => UnchangedPage::class,
+            'after' => ['typo3/cms-frontend/maintenance-mode'],
+            'before' => ['typo3/cms-frontend/content-length-headers'],
+        ],
         'tollwerk/tw-base/uncached-headings' => [
             'target' => ResetHeadingContext::class,
             'after' => ['typo3/cms-frontend/prepare-tsfe-rendering'],

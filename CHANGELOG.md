@@ -7,7 +7,7 @@ All notable changes to this extension. The format follows [Keep a Changelog](htt
 ### Added
 
 - `twbase:media:clean` reports the results of lean-media that no page uses any more, and removes them with `--delete`: those with a former `target` and folders without a row, as after an import of the table from another instance.
-
+- A page that a browser may keep gets an answer with the status 304 instead of its content if the browser still has the same one. This needs `config.sendCacheHeaders = 1`.
 - `twbase:media:renew` lets lean-media produce finished images and vector graphics anew, as with a new version of it. The pages show the former files until the new ones have arrived.
 
 ### Fixed
