@@ -390,7 +390,7 @@ final readonly class MediaService
         $sha256 = Field::text($row, 'sha256');
         $recipe = Field::text($row, 'recipe');
         $data = json_decode(Field::text($row, 'result'), true);
-        if ((Field::text($row, 'state') !== 'done') || !\is_array($data)
+        if (!\in_array(Field::text($row, 'state'), ['done', MediaRepository::RENEWING], true) || !\is_array($data)
             || !MediaResult::isHash($sha256) || !MediaResult::isHash($recipe)) {
             return null;
         }

@@ -8,6 +8,8 @@ All notable changes to this extension. The format follows [Keep a Changelog](htt
 
 - `twbase:media:clean` reports the results of lean-media that no page uses any more, and removes them with `--delete`: those with a former `target` and folders without a row, as after an import of the table from another instance.
 
+- `twbase:media:renew` lets lean-media produce finished images and vector graphics anew, as with a new version of it. The pages show the former files until the new ones have arrived.
+
 ### Fixed
 
 - The player no longer offers a text track in SRT. No browser reads the format, so choosing it showed nothing. The file stays in the structured data.

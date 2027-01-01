@@ -80,7 +80,8 @@ final readonly class MediaOverview
 
         return [
             'done' => $states['done'] ?? 0,
-            'open' => ($states['queued'] ?? 0) + ($states['running'] ?? 0),
+            'open' => ($states['queued'] ?? 0) + ($states['running'] ?? 0)
+                + ($states[MediaRepository::RENEWING] ?? 0),
             'failed' => $states['failed'] ?? 0,
         ];
     }

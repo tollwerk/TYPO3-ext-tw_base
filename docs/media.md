@@ -62,9 +62,17 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'] = [
 | `twbase:media:submit` | Requests all files without a request, for example after an import, and requests stuck for an hour once more. Run it regularly. `--retry` repeats failed ones |
 | `twbase:media:crawl` | Renders every page once and so requests all media it needs, before anyone visits it |
 | `twbase:media:status` | Reports the service, the requests and the pages. The exit code is 1 after a failure and 2 without a connection |
+| `twbase:media:renew <before>` | Produces finished images and vector graphics anew, as with a new version of lean-media. See below |
 | `twbase:media:clean` | Reports results that no page uses any more; `--delete` removes them. `--days` is the least age of a folder without a row, 30 by default |
 
 The crawler starts with the home page and `sitemap.xml` of every language and follows the links, up to 10,000 addresses. It skips pages behind a login. After a change it checks only the pages concerned, and once a day all of them. It ends when nothing is left to do, so run it in a loop with a short pause. The base address of the site needs a protocol and a host.
+
+A new version of lean-media does not change finished results. To renew them, run `twbase:media:renew "2027-01-31 12:00"` with the time at which the new version went into operation, regularly and always with the same time, until it reports 0 results in renewal and 0 left:
+
+- `--dry-run` only counts the results.
+- `--limit` is the most results in renewal at the same time, 20 by default. It keeps the queue short for new files.
+- The pages show the former files until all new ones of an image have arrived. After a failure the former files stay, and the log has the reason.
+- A former file whose format the new result no longer has stays in the folder, because an open page may still load it.
 
 The cleanup covers results with another `target` than the configured one, and folders in `public/media/` that no row of the table names. Run it after the crawler has checked all pages with the new `target`. Results in widths and crops that no template asks for any more stay.
 

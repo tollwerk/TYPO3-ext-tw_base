@@ -31,6 +31,7 @@ use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use Tollwerk\TwBase\Media\Job;
 use Tollwerk\TwBase\Media\LeanMedia;
 use Tollwerk\TwBase\Media\MediaConfiguration;
+use Tollwerk\TwBase\Media\MediaRenewal;
 use Tollwerk\TwBase\Media\MediaRepository;
 use Tollwerk\TwBase\Media\MediaResult;
 use Tollwerk\TwBase\Media\MediaService;
@@ -54,6 +55,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * When every file is in place, the row tells lean-media to remove the result, and the pages showing the file render
  * again. A row whose job is gone, as when another row with the same content and recipe released it, takes over the
  * stored result of that row or submits its file again.
+ *
+ * A row being renewed keeps its state and its former result until the new files are in place. If that fails, it is
+ * done again with the former files, and the log has the error.
  *
  * A file of the MP4 family whose index lay at the end is replaced by the file with the index in front, if its content
  * is still the one lean-media read and nobody switched off the optimization. Every failed row and every failed tool
@@ -101,6 +105,7 @@ final readonly class ProcessMediumHandler
      * @param MetaDataRepository  $metadata      Metadata of files
      * @param MessageBusInterface $bus           Queue
      * @param LoggerInterface     $logger        Log
+     * @param MediaRenewal        $renewal       Renewal of finished results
      */
     public function __construct(
         private MediaRepository $repository,
@@ -111,6 +116,7 @@ final readonly class ProcessMediumHandler
         private MetaDataRepository $metadata,
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private MediaRenewal $renewal,
     ) {}
 
     /**
@@ -162,7 +168,8 @@ final readonly class ProcessMediumHandler
     private function step(int $uid, array $row): bool
     {
         $file = $this->resources->getFileObject(Field::number($row, 'file'));
-        if ($this->adopt($uid, $file, Field::text($row, 'sha256'), Field::text($row, 'recipe'))) {
+        $renewing = Field::text($row, 'state') === MediaRepository::RENEWING;
+        if (!$renewing && $this->adopt($uid, $file, Field::text($row, 'sha256'), Field::text($row, 'recipe'))) {
             return true;
         }
 
@@ -173,14 +180,18 @@ final readonly class ProcessMediumHandler
                     self::recipe(Field::text($row, 'spec')),
                 )
                 : $this->leanMedia->job(Field::text($row, 'job'));
-            $this->repository->update($uid, [
-                'job' => $job->id,
-                'sha256' => $job->sha256,
-                'recipe' => $job->recipe,
-                'state' => $job->isFinished() ? 'running' : $job->state,
-            ]);
-            if ($job->state === 'done') {
-                $this->finish($uid, $file, $job);
+            if ($renewing) {
+                $this->renew($uid, $file, $row, $job);
+            } else {
+                $this->repository->update($uid, [
+                    'job' => $job->id,
+                    'sha256' => $job->sha256,
+                    'recipe' => $job->recipe,
+                    'state' => $job->isFinished() ? 'running' : $job->state,
+                ]);
+                if ($job->state === 'done') {
+                    $this->finish($uid, $file, $job);
+                }
             }
         } catch (UnexpectedValueException $exception) {
             if (Field::text($row, 'job') === '') {
@@ -282,6 +293,53 @@ final readonly class ProcessMediumHandler
 
         $this->repository->update($uid, ['state' => 'done', 'result' => json_encode($data, JSON_THROW_ON_ERROR)]);
         $this->media->refresh($file->getUid());
+        $this->release($file, $job);
+    }
+
+    /**
+     * Keep the job of a row being renewed, and replace its files when the job is done
+     *
+     * @param integer              $uid  Identifier of the row
+     * @param File                 $file File
+     * @param array<string, mixed> $row  Row
+     * @param Job                  $job  Job
+     *
+     * @return void
+     *
+     * @throws DatabaseException If the database fails
+     * @throws JsonException If the result cannot be encoded
+     * @throws NoSuchCacheGroupException Never, the group of the pages always exists
+     * @throws RuntimeException If lean-media does not answer or a file or folder cannot be written
+     * @throws UnexpectedValueException If lean-media has no such result or file
+     */
+    private function renew(int $uid, File $file, array $row, Job $job): void
+    {
+        if (($job->sha256 !== Field::text($row, 'sha256')) || ($job->recipe !== Field::text($row, 'recipe'))) {
+            // Another content or a recipe lean-media reads differently: its files belong into another folder
+            $this->fail($uid, $file->getIdentifier() . ': the content or the recipe has changed');
+
+            return;
+        }
+
+        $this->repository->update($uid, ['job' => $job->id]);
+        if ($job->state !== 'done') {
+            return;
+        }
+
+        $this->renewal->finish($row, $job);
+        $this->release($file, $job);
+    }
+
+    /**
+     * Release a result in lean-media
+     *
+     * @param File $file File
+     * @param Job  $job  Finished job
+     *
+     * @return void
+     */
+    private function release(File $file, Job $job): void
+    {
         try {
             $this->leanMedia->release($job->sha256, $job->recipe);
         } catch (Throwable $exception) {
@@ -383,7 +441,7 @@ final readonly class ProcessMediumHandler
     }
 
     /**
-     * Mark a row as failed
+     * Mark a row as failed, or as done with its former files if it was being renewed
      *
      * @param integer $uid   Identifier of the row
      * @param string  $error Error
@@ -394,7 +452,8 @@ final readonly class ProcessMediumHandler
      */
     private function fail(int $uid, string $error): void
     {
-        $this->repository->update($uid, ['state' => 'failed', 'error' => $error]);
+        $renewing = ($this->repository->byUid($uid)['state'] ?? null) === MediaRepository::RENEWING;
+        $this->repository->update($uid, ['state' => $renewing ? 'done' : 'failed', 'error' => $error]);
         $this->logger->error('lean-media: row {row} failed: {error}', ['row' => $uid, 'error' => $error]);
     }
 

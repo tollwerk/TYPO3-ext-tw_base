@@ -58,7 +58,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Tollwerk\\TwBaseComponents\\": "tests/Functional/Fixtures/Extensions/tw_base_components/Classes/"
+            "Tollwerk\\TwBaseComponents\\": "tests/Functional/Fixtures/Extensions/tw_base_components/Classes/",
+            "Tollwerk\\TwBase\\Tests\\": "tests/"
         }
     },
     "config": {

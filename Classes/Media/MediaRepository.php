@@ -31,7 +31,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * replaced file gets new rows, and the old ones stay for files that still link to them until they are cleaned up.
  *
  * States: "queued" until lean-media has the job, "running" while it works on it, "done" with the result and the
- * files in the folder, "failed" with an error.
+ * files in the folder, "failed" with an error. "renewing" is a row that was done and whose files are produced anew; its
+ * former files still count.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -48,6 +49,13 @@ final class MediaRepository
      * @var string
      */
     public const string TABLE = 'tx_twbase_media';
+
+    /**
+     * State of a finished row whose files lean-media produces anew
+     *
+     * @var string
+     */
+    public const string RENEWING = 'renewing';
 
     /**
      * Finished rows that a page has asked for, by file, content and request, as it asks for some several times
@@ -165,7 +173,10 @@ final class MediaRepository
     public function stale(int $seconds): array
     {
         $query = $this->connection()->createQueryBuilder();
-        $states = $query->createNamedParameter(['queued', 'running'], ArrayParameterType::STRING);
+        $states = $query->createNamedParameter(
+            ['queued', 'running', self::RENEWING],
+            ArrayParameterType::STRING,
+        );
         $before = $query->createNamedParameter(time() - $seconds, ParameterType::INTEGER);
         $uids = $query->select('uid')->from(self::TABLE)
             ->where($query->expr()->in('state', $states), $query->expr()->lt('tstamp', $before))
@@ -186,11 +197,71 @@ final class MediaRepository
      */
     public function done(string $sha256, string $recipe): ?array
     {
-        $row = $this->connection()
-            ->select(['*'], self::TABLE, ['sha256' => $sha256, 'recipe' => $recipe, 'state' => 'done'], [], [], 1)
-            ->fetchAssociative();
+        $criteria = ['sha256' => $sha256, 'recipe' => $recipe];
+        foreach (['done', self::RENEWING] as $state) {
+            $row = $this->connection()->select(['*'], self::TABLE, [...$criteria, 'state' => $state], [], [], 1)
+                ->fetchAssociative();
+            if (\is_array($row)) {
+                return $row;
+            }
+        }
 
-        return \is_array($row) ? $row : null;
+        return null;
+    }
+
+    /**
+     * Finished rows for the current content of existing files, the oldest first
+     *
+     * @param integer      $before     Timestamp of the last change, exclusive
+     * @param list<string> $extensions Extensions of the files
+     *
+     * @return list<array<string, mixed>> Rows with "uid", "file", "sha256" and "recipe"
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function finishedBefore(int $before, array $extensions): array
+    {
+        $query = $this->connection()->createQueryBuilder();
+        $rows = $query->select('medium.uid', 'medium.file', 'medium.sha256', 'medium.recipe')
+            ->from(self::TABLE, 'medium')
+            ->join('medium', 'sys_file', 'file', (string) $query->expr()->and(
+                $query->expr()->eq('file.uid', 'medium.file'),
+                $query->expr()->eq('file.sha1', 'medium.sha1'),
+            ))
+            ->where(
+                $query->expr()->eq('medium.state', $query->createNamedParameter('done')),
+                $query->expr()->lt('medium.tstamp', $query->createNamedParameter($before, ParameterType::INTEGER)),
+                $query->expr()->eq('file.missing', 0),
+                $query->expr()->in(
+                    'file.extension',
+                    $query->createNamedParameter($extensions, ArrayParameterType::STRING),
+                ),
+            )
+            ->orderBy('medium.tstamp')->addOrderBy('medium.uid')
+            ->executeQuery()->fetchAllAssociative();
+
+        return array_values($rows);
+    }
+
+    /**
+     * Give every finished row of a content and a recipe a new result, as they share their files
+     *
+     * @param string $sha256 Hash of the content
+     * @param string $recipe Hash of the recipe in lean-media
+     * @param string $result Result as JSON
+     *
+     * @return list<integer> Identifiers of their files
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function replaceResult(string $sha256, string $recipe, string $result): array
+    {
+        $this->done = [];
+        $criteria = ['sha256' => $sha256, 'recipe' => $recipe, 'state' => 'done'];
+        $this->connection()->update(self::TABLE, ['result' => $result, 'tstamp' => time()], $criteria);
+        $files = $this->connection()->select(['file'], self::TABLE, $criteria)->fetchFirstColumn();
+
+        return array_values(array_unique(array_map(\intval(...), array_filter($files, is_numeric(...)))));
     }
 
     /**
