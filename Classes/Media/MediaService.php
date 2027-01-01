@@ -219,20 +219,55 @@ final readonly class MediaService
                 continue;
             }
 
-            $this->repository->remove(Field::number($row, 'uid'));
-            $sha256 = Field::text($row, 'sha256');
-            $recipe = Field::text($row, 'recipe');
-            if (!MediaResult::isHash($sha256) || !MediaResult::isHash($recipe)
-                || ($this->repository->sharing($sha256, $recipe) !== 0)) {
-                continue;
-            }
-
-            $this->remove(MediaResult::directory($this->configuration, $sha256, $recipe));
+            $this->discard($row);
         }
 
         // Another content needs its own results for every crop and width of the pages
         $this->pages->open([self::TAG . $file->getUid()]);
         $this->refresh($file->getUid());
+    }
+
+    /**
+     * Remove a row, and its folder of produced files if no other row uses it
+     *
+     * @param array<string, mixed> $row Row
+     *
+     * @return void
+     *
+     * @throws DatabaseException If the database fails
+     * @throws RuntimeException If the folder cannot be removed
+     */
+    public function discard(array $row): void
+    {
+        $this->repository->remove(Field::number($row, 'uid'));
+        $sha256 = Field::text($row, 'sha256');
+        $recipe = Field::text($row, 'recipe');
+        if (!MediaResult::isHash($sha256) || !MediaResult::isHash($recipe)
+            || ($this->repository->sharing($sha256, $recipe) !== 0)) {
+            return;
+        }
+
+        $this->remove(MediaResult::directory($this->configuration, $sha256, $recipe));
+    }
+
+    /**
+     * Remove a folder of produced files and the folders above it that are empty then, up to the folder "media"
+     *
+     * @param string $directory Absolute path
+     *
+     * @return void
+     *
+     * @throws RuntimeException If a folder cannot be removed
+     */
+    public function remove(string $directory): void
+    {
+        GeneralUtility::rmdir($directory, true);
+        for ($level = 0; $level < 2; ++$level) {
+            $directory = \dirname($directory);
+            if (!is_dir($directory) || (scandir($directory) !== ['.', '..']) || !rmdir($directory)) {
+                return;
+            }
+        }
     }
 
     /**
@@ -341,26 +376,6 @@ final readonly class MediaService
             && !(bool) $file->getProperty(self::SKIP)
             // A record may name a file that is gone without being marked as missing, as after a copy of a database
             && $file->exists();
-    }
-
-    /**
-     * Remove a folder of produced files and the folders above it that are empty then, up to the folder "media"
-     *
-     * @param string $directory Absolute path
-     *
-     * @return void
-     *
-     * @throws RuntimeException If a folder cannot be removed
-     */
-    private function remove(string $directory): void
-    {
-        GeneralUtility::rmdir($directory, true);
-        for ($level = 0; $level < 2; ++$level) {
-            $directory = \dirname($directory);
-            if (!is_dir($directory) || (scandir($directory) !== ['.', '..']) || !rmdir($directory)) {
-                return;
-            }
-        }
     }
 
     /**

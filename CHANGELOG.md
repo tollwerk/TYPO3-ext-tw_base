@@ -4,6 +4,10 @@ All notable changes to this extension. The format follows [Keep a Changelog](htt
 
 ## Unreleased
 
+### Added
+
+- `twbase:media:clean` reports the results of lean-media that no page uses any more, and removes them with `--delete`: those with a former `target` and folders without a row, as after an import of the table from another instance.
+
 ### Fixed
 
 - The player no longer offers a text track in SRT. No browser reads the format, so choosing it showed nothing. The file stays in the structured data.

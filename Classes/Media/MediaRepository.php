@@ -208,6 +208,20 @@ final class MediaRepository
     }
 
     /**
+     * What was asked for in each row and where its files lie
+     *
+     * @return list<array<string, mixed>> Rows with "uid", "file", "spec", "state", "sha256" and "recipe"
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function requests(): array
+    {
+        $fields = ['uid', 'file', 'spec', 'state', 'sha256', 'recipe'];
+
+        return array_values($this->connection()->select($fields, self::TABLE)->fetchAllAssociative());
+    }
+
+    /**
      * Number of rows whose files lie in the same folder: the same content and the same recipe of lean-media
      *
      * @param string $sha256 Hash of the content

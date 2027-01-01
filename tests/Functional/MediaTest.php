@@ -27,6 +27,7 @@ use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Throwable;
+use Tollwerk\TwBase\Media\Command\CleanMediaCommand;
 use Tollwerk\TwBase\Media\Command\MediaStatusCommand;
 use Tollwerk\TwBase\Media\Command\SubmitMediaCommand;
 use Tollwerk\TwBase\Media\MediaConfiguration;
@@ -684,6 +685,71 @@ final class MediaTest extends FunctionalTestCase
         self::assertStringContainsString('1 files queued', $command->getDisplay());
         self::assertSame(0, $command->execute([]));
         self::assertStringContainsString('0 files queued', $command->getDisplay());
+    }
+
+    /**
+     * The command reports results with a former target and folders without a row, and removes them on demand alone
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function commandRemovesOutdatedResults(): void
+    {
+        $this->add('photo.png');
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable(MediaRepository::TABLE);
+        $media = Environment::getPublicPath() . '/' . MediaConfiguration::FOLDER;
+        // Folders of other tests in the same instance
+        GeneralUtility::rmdir($media, true);
+        $folders = [];
+        foreach ([
+            'current' => '{"crops":[],"widths":[320],"preview":true}',
+            'former' => '{"crops":[],"widths":[320],"preview":true,"target":70.0}',
+            'video' => '{"crops":[],"widths":[],"preview":false,"video":800}',
+            'stray' => null,
+        ] as $name => $spec) {
+            $sha256 = hash('sha256', $name);
+            $folders[$name] = \sprintf('%s/%s/%s/%s', $media, substr($sha256, 0, 2), $sha256, self::RECIPE);
+            GeneralUtility::mkdir_deep($folders[$name]);
+            file_put_contents($folders[$name] . '/default-320.avif', 'image');
+            if ($spec === null) {
+                continue;
+            }
+
+            $connection->insert(MediaRepository::TABLE, [
+                'file' => 99,
+                'sha1' => sha1($name),
+                'request' => $name,
+                'spec' => $spec,
+                'state' => 'done',
+                'sha256' => $sha256,
+                'recipe' => self::RECIPE,
+            ]);
+        }
+
+        GeneralUtility::mkdir_deep($media . '/other/folder/here');
+        $command = new CommandTester($this->get(CleanMediaCommand::class));
+
+        // A new folder may belong to rows that are still to come
+        $command->execute([]);
+        self::assertStringContainsString('1 results with a former quality target', $command->getDisplay());
+        self::assertStringContainsString('0 folders without a result', $command->getDisplay());
+
+        $command->execute(['--days' => '0']);
+        self::assertStringContainsString('1 folders without a result', $command->getDisplay());
+        self::assertDirectoryExists($folders['former']);
+        self::assertDirectoryExists($folders['stray']);
+
+        $command->execute(['--days' => '0', '--delete' => true]);
+        self::assertDirectoryExists($folders['current']);
+        self::assertDirectoryExists($folders['video']);
+        self::assertDirectoryDoesNotExist(\dirname($folders['former'], 2));
+        self::assertDirectoryDoesNotExist(\dirname($folders['stray'], 2));
+        self::assertDirectoryExists($media . '/other/folder/here');
+        self::assertCount(3, $this->rows());
+
+        self::assertSame(CleanMediaCommand::INVALID, $command->execute(['--days' => 'many']));
     }
 
     /**
