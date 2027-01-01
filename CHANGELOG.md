@@ -2,6 +2,12 @@
 
 All notable changes to this extension. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versions](https://semver.org/). The major version follows that of TYPO3.
 
+## Unreleased
+
+### Fixed
+
+- The player no longer offers a text track in SRT. No browser reads the format, so choosing it showed nothing. The file stays in the structured data.
+
 ## 14.5.0 - 2026-12-31
 
 ### Changed

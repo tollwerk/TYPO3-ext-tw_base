@@ -15,7 +15,7 @@ The content types `twbase_video` and `twbase_audio` have these fields:
 | `bodytext` | Text for browsers that do not know the element |
 | `tx_twbase_tracks` | Text tracks and transcripts, as records of `tx_twbase_track` |
 
-A track has a kind, a language, a file (WebVTT, SRT or text) and a switch for its display on the page. A transcript can have a text from the editor instead of the file. The site package renders the content types and reads the tracks with data processors:
+A track has a kind, a language, a file (WebVTT, SRT or text) and a switch for its display on the page. A transcript can have a text from the editor instead of the file. The player leaves out a track in SRT, which no browser reads; offer captions as WebVTT. The site package renders the content types and reads the tracks with data processors:
 
 ```typoscript
 30 = database-query

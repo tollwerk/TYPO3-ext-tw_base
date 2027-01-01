@@ -39,7 +39,8 @@
                     <f:variable name="format" value="{f:if(condition: '{track.files.0.extension} == \'vtt\'', then: 'text/vtt', else: 'text/plain')}" />
                     <base:structuredData.add id="{uri}" key="caption" value="{'@type': 'MediaObject', contentUrl: '{base:file.uri(file: track.files.0)}', encodingFormat: format}" />
                 </f:if>
-                <f:if condition="{track.data.render}">
+                <f:comment>No browser reads SRT: such a track would be a choice without an effect</f:comment>
+                <f:if condition="{track.data.render} && {track.files.0.extension} != 'srt'">
                     <f:variable name="label" value="{f:if(condition: track.files.0.title, then: track.files.0.title, else: '{track.data.kind} ({trackLanguage})')}" />
                     <track label="{label -> f:format.htmlspecialchars()}" src="{base:file.uri(file: track.files.0, absolute: 0) -> f:format.htmlspecialchars()}" kind="{track.data.kind -> f:format.htmlspecialchars()}" srclang="{trackLanguage -> f:format.htmlspecialchars()}">
                 </f:if>

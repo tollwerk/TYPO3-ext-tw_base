@@ -599,8 +599,8 @@ final class ViewHelpersTest extends FunctionalTestCase
     }
 
     /**
-     * A video offers its sources, still image and shown text tracks, and the structured data learn it with its files,
-     * captions and transcripts; its own escaped values stay text
+     * A video offers its sources, still image and shown text tracks, except in SRT, which no browser reads; the
+     * structured data learn it with its files, captions and transcripts; its own escaped values stay text
      *
      * @return void
      *
@@ -617,6 +617,7 @@ final class ViewHelpersTest extends FunctionalTestCase
         $subtitles = ['kind' => 'subtitles', 'language' => 'ab', 'render' => 0];
         $tracks = [
             ['data' => $captions, 'files' => [$this->file('clip.vtt')]],
+            ['data' => $captions, 'files' => [$this->file('clip.srt')]],
             ['data' => $subtitles, 'files' => [$this->file('clip.srt')]],
             ['data' => ['kind' => 'transcript', 'language' => 'en', 'render' => 1, 'transcript' => $transcript]],
         ];
@@ -657,6 +658,7 @@ final class ViewHelpersTest extends FunctionalTestCase
             ],
             'caption' => [
                 ['@type' => 'MediaObject', 'contentUrl' => $host . 'clip.vtt', 'encodingFormat' => 'text/vtt'],
+                ['@type' => 'MediaObject', 'contentUrl' => $host . 'clip.srt', 'encodingFormat' => 'text/plain'],
             ],
             'transcript' => ['Talk Hi & bye'],
         ]]], $graph);
