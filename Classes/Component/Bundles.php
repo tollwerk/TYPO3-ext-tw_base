@@ -122,7 +122,7 @@ final class Bundles
             self::PREFIX . $name,
             strtr($manifest->code($name), $addresses),
             $attributes,
-            ['priority' => true],
+            ['priority' => true, 'csp' => true],
         );
     }
 
