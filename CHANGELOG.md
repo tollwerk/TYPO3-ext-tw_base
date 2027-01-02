@@ -13,6 +13,7 @@ All notable changes to this extension. The format follows [Keep a Changelog](htt
 
 ### Fixed
 
+- `twbase:media:clean` names the least age of the folders it reports, as it passes over those of the last 30 days by default.
 - The player no longer offers a text track in SRT. No browser reads the format, so choosing it showed nothing. The file stays in the structured data.
 
 ## 14.5.0 - 2026-12-31

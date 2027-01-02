@@ -113,8 +113,9 @@ final class CleanMediaCommand extends Command
 
         $output->writeln(\sprintf('%d results with a former quality target', \count($rows)));
         $output->writeln(\sprintf(
-            '%d folders without a result, %.1f MB',
+            '%d folders without a result for at least %d days, %.1f MB',
             \count($folders),
+            $days,
             array_sum($folders) / 1_000_000,
         ));
         $output->writeln($delete ? 'Removed' : 'Nothing removed, "--delete" removes them');
