@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Sources of an animation as video
+ * Sources of an animation
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -21,12 +21,13 @@ use Tollwerk\TwBase\Exception\UnexpectedValueException;
 use TYPO3\CMS\Core\Resource\File;
 
 /**
- * Returns the sources of an animation as video, the smallest first
+ * Returns the sources of an animation, the smallest first
  *
  * An animated GIF plays by itself, cannot be stopped and is many times larger than a video. {base:file.animation(files:
  * animations, width: 1200)} gives the videos of lean-media for a GIF, once they are there, and a file that is a video
- * as it is; several files are the same animation in several formats. Each source has "uri", "type" and "bytes". Without
- * a source, the page shows the still image alone.
+ * as it is; several files are the same animation in several formats. An animated SVG stays an image, optimized by SVGO
+ * once the result is there. Each source has "uri", "type" and "bytes". Without a source, the page shows the still image
+ * alone.
  *
  * @category  Tollwerk
  * @package   Tollwerk\TwBase
@@ -91,10 +92,12 @@ final class AnimationViewHelper extends AbstractMeasurementViewHelper
             return $this->optimized->animation($file, $this->intArgument('width') ?? 0);
         }
 
-        $uri = (string) $file->getPublicUrl();
+        $vector = strtolower($file->getExtension()) === 'svg';
+        $type = $vector ? 'image/svg+xml' : $file->getMimeType();
+        $uri = ($vector ? $this->optimized->vector($file) : null) ?? (string) $file->getPublicUrl();
 
-        return ($uri !== '') && str_starts_with($file->getMimeType(), 'video/')
-            ? [['uri' => $uri, 'type' => $file->getMimeType(), 'bytes' => $file->getSize()]]
+        return ($uri !== '') && ($vector || str_starts_with($type, 'video/'))
+            ? [['uri' => $uri, 'type' => $type, 'bytes' => $file->getSize()]]
             : [];
     }
 }

@@ -540,6 +540,12 @@ final class MediaTest extends FunctionalTestCase
         self::assertStringEndsWith('fileadmin' . $clip->getIdentifier(), (string) $source?->getAttribute('src'));
         self::assertSame('video/mp4', $source?->getAttribute('type'));
         GeneralUtility::rmdir(Environment::getPublicPath() . '/media/' . substr($sha256, 0, 2), true);
+
+        // An animated SVG stays an image
+        $svg = $this->add('moving.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+        $source = $this->picture($template, $gif, ['files' => [$svg]])->querySelector('source');
+        self::assertStringEndsWith('fileadmin' . $svg->getIdentifier(), (string) $source?->getAttribute('src'));
+        self::assertSame('image/svg+xml', $source?->getAttribute('type'));
     }
 
     /**

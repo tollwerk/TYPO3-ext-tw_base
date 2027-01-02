@@ -81,7 +81,7 @@ The module “Media optimization” in the backend shows the progress and the er
 ### Previews and animations
 
 - **Preview:** A small blurred SVG stands below an image until the image has loaded. `config.tx_twbase.resources = 0` turns it off, because it needs a stylesheet.
-- **Animation:** `{base:file.animation(files: animations, width: 1200)}` returns the sources of an animation for a `video`, the smallest first. lean-media converts an animated GIF to AV1 and VP9. Until then the list is empty.
+- **Animation:** `{base:file.animation(files: animations, width: 1200)}` returns the sources of an animation for a `video`, the smallest first. lean-media converts an animated GIF to AV1 and VP9. Until then the list is empty. An animated SVG comes back as an image with the type `image/svg+xml`, which a page shows and hides instead.
 
 ## Images for machines
 
