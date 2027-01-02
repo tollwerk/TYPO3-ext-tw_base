@@ -49,8 +49,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * Each message does one step and, while lean-media works, sends itself again with a delay that grows from 10 seconds
  * to 5 minutes, so a long job never blocks a worker. When lean-media does not answer, the next step tries again; after
- * about a day without an end the row fails. A refusal of lean-media, such as for a file outside its folders, fails
- * the row at once.
+ * about a day without an end the row fails. A refusal of lean-media, such as for an invalid recipe or a file that is
+ * too large, fails the row at once. With a token, a wrong token, no access and a full queue do not count for the day,
+ * as they say nothing about the file: the row waits until the cause is gone. A waiting row names the cause in its
+ * error.
  *
  * When every file is in place, the row tells lean-media to remove the result, and the pages showing the file render
  * again. A row whose job is gone, as when another row with the same content and recipe released it, takes over the
@@ -95,6 +97,13 @@ final readonly class ProcessMediumHandler
     private const int MAX_DELAY = 300;
 
     /**
+     * Steps until the longest delay
+     *
+     * @var integer
+     */
+    private const int LONGEST_AFTER = 6;
+
+    /**
      * Constructor
      *
      * @param MediaRepository     $repository    Results
@@ -136,15 +145,23 @@ final readonly class ProcessMediumHandler
             return;
         }
 
+        $attempts = Field::number($row, 'attempts') + 1;
+        $error = '';
         try {
             if ($this->step($message->uid, $row)) {
                 return;
             }
         } catch (TwBaseRuntimeException $exception) {
+            $error = $exception->getMessage();
+            if (($exception->getCode() === LeanMedia::TURNED_AWAY) && ($this->configuration->token !== '')) {
+                // Only the delay grows, not the count of steps before the row fails
+                $attempts = max($attempts - 1, min($attempts, self::LONGEST_AFTER));
+            }
+
             // lean-media is away: the next step tries again
             $this->logger->warning('lean-media: step of row {row} failed: {error}', [
                 'row' => $message->uid,
-                'error' => $exception->getMessage(),
+                'error' => $error,
             ]);
         } catch (Throwable $exception) {
             $this->fail($message->uid, $exception->getMessage());
@@ -152,7 +169,7 @@ final readonly class ProcessMediumHandler
             return;
         }
 
-        $this->again($message->uid, Field::number($row, 'attempts') + 1);
+        $this->again($message->uid, $attempts, $error);
     }
 
     /**
@@ -181,7 +198,9 @@ final readonly class ProcessMediumHandler
                 )
                 : $this->leanMedia->job(Field::text($row, 'job'));
             if ($renewing) {
-                $this->renew($uid, $file, $row, $job);
+                if (!$this->renew($uid, $file, $row, $job)) {
+                    return true;
+                }
             } else {
                 $this->repository->update($uid, [
                     'job' => $job->id,
@@ -243,6 +262,7 @@ final readonly class ProcessMediumHandler
         $this->repository->update($uid, [
             'state' => 'done',
             'result' => Field::text($done ?? [], 'result'),
+            'error' => '',
         ]);
         $this->media->refresh($file->getUid());
 
@@ -291,7 +311,11 @@ final readonly class ProcessMediumHandler
             ]);
         }
 
-        $this->repository->update($uid, ['state' => 'done', 'result' => json_encode($data, JSON_THROW_ON_ERROR)]);
+        $this->repository->update($uid, [
+            'state' => 'done',
+            'result' => json_encode($data, JSON_THROW_ON_ERROR),
+            'error' => '',
+        ]);
         $this->media->refresh($file->getUid());
         $this->release($file, $job);
     }
@@ -304,7 +328,7 @@ final readonly class ProcessMediumHandler
      * @param array<string, mixed> $row  Row
      * @param Job                  $job  Job
      *
-     * @return void
+     * @return boolean Whether the job belongs to the row; if not, the row has failed
      *
      * @throws DatabaseException If the database fails
      * @throws JsonException If the result cannot be encoded
@@ -312,22 +336,22 @@ final readonly class ProcessMediumHandler
      * @throws RuntimeException If lean-media does not answer or a file or folder cannot be written
      * @throws UnexpectedValueException If lean-media has no such result or file
      */
-    private function renew(int $uid, File $file, array $row, Job $job): void
+    private function renew(int $uid, File $file, array $row, Job $job): bool
     {
         if (($job->sha256 !== Field::text($row, 'sha256')) || ($job->recipe !== Field::text($row, 'recipe'))) {
             // Another content or a recipe lean-media reads differently: its files belong into another folder
             $this->fail($uid, $file->getIdentifier() . ': the content or the recipe has changed');
 
-            return;
+            return false;
         }
 
         $this->repository->update($uid, ['job' => $job->id]);
-        if ($job->state !== 'done') {
-            return;
+        if ($job->state === 'done') {
+            $this->renewal->finish($row, $job);
+            $this->release($file, $job);
         }
 
-        $this->renewal->finish($row, $job);
-        $this->release($file, $job);
+        return true;
     }
 
     /**
@@ -421,22 +445,23 @@ final readonly class ProcessMediumHandler
      *
      * @param integer $uid      Identifier of the row
      * @param integer $attempts Steps so far
+     * @param string  $error    Cause of the delay, or an empty string while lean-media works
      *
      * @return void
      *
      * @throws DatabaseException If the database fails
      * @throws MessengerException If the message cannot be queued
      */
-    private function again(int $uid, int $attempts): void
+    private function again(int $uid, int $attempts, string $error): void
     {
-        $this->repository->update($uid, ['attempts' => $attempts]);
+        $this->repository->update($uid, ['attempts' => $attempts, 'error' => $error]);
         if ($attempts >= self::MAX_ATTEMPTS) {
             $this->fail($uid, 'lean-media did not finish in time');
 
             return;
         }
 
-        $delay = min(self::MAX_DELAY, self::MIN_DELAY << min($attempts - 1, 5));
+        $delay = min(self::MAX_DELAY, self::MIN_DELAY << min($attempts, self::LONGEST_AFTER) - 1);
         $this->bus->dispatch(new Envelope(new ProcessMedium($uid), [new DelayStamp($delay * 1000)]));
     }
 

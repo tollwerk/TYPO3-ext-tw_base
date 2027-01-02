@@ -206,7 +206,11 @@ final readonly class MediaRenewal
         }
 
         $json = json_encode($data, JSON_THROW_ON_ERROR);
-        $this->repository->update(Field::number($row, 'uid'), ['state' => 'done', 'result' => $json]);
+        $this->repository->update(Field::number($row, 'uid'), [
+            'state' => 'done',
+            'result' => $json,
+            'error' => '',
+        ]);
         foreach ($this->repository->replaceResult($job->sha256, $job->recipe, $json) as $file) {
             $this->media->refresh($file);
         }

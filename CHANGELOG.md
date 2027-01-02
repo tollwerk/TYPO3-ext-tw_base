@@ -11,6 +11,13 @@ All notable changes to this extension. The format follows [Keep a Changelog](htt
 - `twbase:media:renew` lets lean-media produce finished images and vector graphics anew, as with a new version of it. The pages show the former files until the new ones have arrived.
 - `base:file.animation` returns an animated SVG as an image, optimized by SVGO.
 
+- The setting `token` of lean-media: with it, `tw_base` sends the files to a service that shares no folder with the website, as lean-media 1.1 allows. The file travels only if lean-media does not have it yet.
+- The module “Media optimization” names the cause for which media wait for another attempt.
+
+### Changed
+
+- The answers 401, 403 and 429 of lean-media no longer fail a file at once. The request is repeated, with a token until the cause is gone, without one for about a day.
+
 ### Fixed
 
 - `twbase:media:clean` names the least age of the folders it reports, as it passes over those of the last 30 days by default.

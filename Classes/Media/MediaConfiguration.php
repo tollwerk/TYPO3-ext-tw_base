@@ -21,7 +21,8 @@ use TYPO3\CMS\Core\Core\Environment;
  * Settings of the connection to lean-media
  *
  * The settings live in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'], because they belong to the
- * instance, not to a site: "url", the address of the service; "widths", the widths prepared for a file when it is
+ * instance, not to a site: "url", the address of the service; "token", the token of the website for a service that
+ * shares no folder with it; "widths", the widths prepared for a file when it is
  * added; "preview", the switch for a preview of images; "build", the version of the website. A new version lets the
  * crawler check every page again, as templates may ask for other widths. Without an address the connection is off,
  * and images come from the image processing of TYPO3 alone. The produced files lie in the folder "media" of the
@@ -56,6 +57,13 @@ final readonly class MediaConfiguration
      * @var string
      */
     public string $url;
+
+    /**
+     * Token of the website, or an empty string if lean-media reads the files itself
+     *
+     * @var string
+     */
+    public string $token;
 
     /**
      * Widths prepared for a file when it is added
@@ -97,6 +105,8 @@ final readonly class MediaConfiguration
 
         $url = $settings['url'] ?? '';
         $this->url = \is_string($url) ? rtrim($url, '/') : '';
+        $token = $settings['token'] ?? '';
+        $this->token = \is_string($token) ? trim($token) : '';
         $widths = $settings['widths'] ?? self::DEFAULT_WIDTHS;
         $widths = array_map(static fn(mixed $width): int => \is_numeric($width) ? (int) $width : 0, (array) $widths);
         $this->widths = array_values(array_filter($widths, static fn(int $width): bool => $width > 0));

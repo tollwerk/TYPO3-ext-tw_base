@@ -596,19 +596,82 @@ final class MediaTest extends FunctionalTestCase
     {
         $this->add('photo.png');
         $uid = (int) $this->field('uid', 0);
-        $this->answer([new Response(503, [], 'busy'), new Response(403, [], '{"error":"forbidden"}')]);
+        $this->answer([new Response(503, [], 'busy'), new Response(400, [], '{"error":"invalid"}')]);
         $handler = $this->get(ProcessMediumHandler::class);
         $handler(new ProcessMedium($uid));
         self::assertSame('queued', $this->field('state', 0));
         self::assertSame(1, (int) $this->field('attempts', 0));
+        self::assertStringContainsString('503', $this->field('error', 0));
         $handler(new ProcessMedium($uid));
         self::assertSame('failed', $this->field('state', 0));
-        self::assertStringContainsString('403', $this->field('error', 0));
+        self::assertStringContainsString('400', $this->field('error', 0));
 
         $this->answer([new Response(200, [], '{"ok":true}')]);
         $status = new CommandTester($this->get(MediaStatusCommand::class));
         self::assertSame(1, $status->execute([]));
         self::assertStringContainsString('failed: 1', $status->getDisplay());
+    }
+
+    /**
+     * With a token, a row that lean-media turns away waits without an end and names the cause, until a job runs
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function rowsWaitWhileLeanMediaTurnsThemAway(): void
+    {
+        $this->token('secret');
+        $file = $this->add('photo.png');
+        $uid = (int) $this->field('uid', 0);
+        $sha256 = (string) hash_file('sha256', $this->path($file));
+        $this->answer([
+            new Response(401),
+            new Response(403, [], '<html>forbidden</html>'),
+            new Response(404),
+            new Response(429),
+            new Response(202, [], self::job('queued', $sha256)),
+        ]);
+        $repository = $this->get(MediaRepository::class);
+        $handler = $this->get(ProcessMediumHandler::class);
+        $handler(new ProcessMedium($uid));
+        self::assertSame('1', $this->field('attempts', 0));
+
+        $last = (string) (ProcessMediumHandler::MAX_ATTEMPTS - 1);
+        $repository->update($uid, ['attempts' => $last]);
+        foreach (['outside the network', 'Too many files'] as $cause) {
+            $handler(new ProcessMedium($uid));
+            self::assertSame('queued', $this->field('state', 0));
+            self::assertSame($last, $this->field('attempts', 0));
+            self::assertStringContainsString($cause, $repository->obstacle());
+        }
+
+        $repository->update($uid, ['attempts' => 1]);
+        $handler(new ProcessMedium($uid));
+        self::assertSame('2', $this->field('attempts', 0));
+        self::assertSame('', $repository->obstacle());
+    }
+
+    /**
+     * Without a token, a refused access may be a file outside the folders of lean-media, so the row fails after a day
+     *
+     * @return void
+     *
+     * @throws Throwable If the instance of TYPO3 fails
+     */
+    #[Test]
+    public function refusedPathsFailAfterADay(): void
+    {
+        $this->add('photo.png');
+        $uid = (int) $this->field('uid', 0);
+        $this->answer([new Response(403), new Response(403)]);
+        $handler = $this->get(ProcessMediumHandler::class);
+        $handler(new ProcessMedium($uid));
+        self::assertSame('queued', $this->field('state', 0));
+        $this->get(MediaRepository::class)->update($uid, ['attempts' => ProcessMediumHandler::MAX_ATTEMPTS - 1]);
+        $handler(new ProcessMedium($uid));
+        self::assertSame('failed', $this->field('state', 0));
     }
 
     /**

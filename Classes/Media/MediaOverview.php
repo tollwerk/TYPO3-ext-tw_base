@@ -127,6 +127,18 @@ final readonly class MediaOverview
     }
 
     /**
+     * Cause for which media wait, such as a wrong token or a full queue
+     *
+     * @return string Message, or an empty string if nothing keeps them from being processed
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function obstacle(): string
+    {
+        return $this->repository->obstacle();
+    }
+
+    /**
      * Minutes until every waiting medium is done, at the pace of the last hour
      *
      * @return integer|null Minutes, or NULL if nothing was done in the last hour

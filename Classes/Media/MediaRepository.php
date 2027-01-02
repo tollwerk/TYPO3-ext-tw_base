@@ -413,6 +413,24 @@ final class MediaRepository
     }
 
     /**
+     * Cause for which the row that changed last waits, such as a wrong token
+     *
+     * @return string Error, or an empty string if no row waits for such a cause
+     *
+     * @throws DatabaseException If the database fails
+     */
+    public function obstacle(): string
+    {
+        $query = $this->connection()->createQueryBuilder();
+        $error = $query->select('error')->from(self::TABLE)->where(
+            $query->expr()->notIn('state', $query->createNamedParameter(Job::FINISHED, ArrayParameterType::STRING)),
+            $query->expr()->neq('error', $query->createNamedParameter('')),
+        )->orderBy('tstamp', 'DESC')->addOrderBy('uid', 'DESC')->setMaxResults(1)->executeQuery()->fetchOne();
+
+        return \is_string($error) ? $error : '';
+    }
+
+    /**
      * Connection to the table
      *
      * @return Connection

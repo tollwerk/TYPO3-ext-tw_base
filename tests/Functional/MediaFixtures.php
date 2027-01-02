@@ -208,6 +208,22 @@ trait MediaFixtures
     }
 
     /**
+     * Give the website a token for lean-media
+     *
+     * @param string $token Token
+     *
+     * @return void
+     */
+    private function token(string $token): void
+    {
+        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive(
+            \is_array($configuration) ? $configuration : [],
+            ['EXTCONF' => ['tw_base' => ['leanMedia' => ['token' => $token]]]],
+        );
+    }
+
+    /**
      * A field of a row of results, as text
      *
      * @param string  $key Field

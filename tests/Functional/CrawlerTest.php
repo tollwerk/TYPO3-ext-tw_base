@@ -639,6 +639,11 @@ final class CrawlerTest extends FunctionalTestCase implements PageProcesses, Req
         self::assertStringContainsString('there is no estimate', $page);
 
         $repository = $this->get(MediaRepository::class);
+        $repository->update($this->medium(), ['error' => 'The token is <wrong>']);
+        $page = $this->module();
+        self::assertStringContainsString('Last cause: The token is &lt;wrong&gt;', $page);
+        $repository->update($this->medium(), ['error' => '']);
+
         $connection = $this->get(ConnectionPool::class)->getConnectionForTable(MediaRepository::TABLE);
         // Half a minute short of ten, as the estimate rounds up and the test takes its time
         $done = ['file' => 1, 'request' => 'other', 'state' => 'done', 'tstamp' => time() - 570];

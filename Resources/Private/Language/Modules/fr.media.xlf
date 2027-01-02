@@ -43,6 +43,10 @@
                 <source>Media</source>
                 <target state="translated">Médias</target>
             </trans-unit>
+            <trans-unit id="obstacle" resname="obstacle">
+                <source>Some media are waiting for another attempt. Last cause: %s</source>
+                <target state="translated">Certains médias attendent une nouvelle tentative. Dernière cause : %s</target>
+            </trans-unit>
             <trans-unit id="off" resname="off">
                 <source>This website has no connection to lean-media. TYPO3 processes the images itself.</source>
                 <target state="translated">Ce site web n’est pas relié à lean-media. TYPO3 traite lui-même les images.</target>

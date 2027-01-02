@@ -40,6 +40,7 @@ A track has a kind, a language, a file (WebVTT, SRT or text) and a switch for it
 // config/system/additional.php or ext_localconf.php of the website
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'] = [
     'url' => 'http://lean-media:8080', // empty: no connection
+    'token' => '', // token of the website for a service without a shared folder; empty: lean-media reads the files itself
     'widths' => [320, 640, 960, 1280, 1920], // widths of every new file, the default
     'preview' => true, // blurred preview while an image loads, the default
     'target' => 70, // quality of photos in SSIMULACRA 2; by default that of a JPEG with the quality 85
@@ -49,7 +50,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tw_base']['leanMedia'] = [
 
 ### Operation
 
-- **Files:** lean-media reads the originals under the same absolute path as TYPO3. The storage must be local and public. The results go to `public/media/`, which belongs to the data of the website, as `fileadmin` does.
+- **Files:** Without a token, lean-media reads the originals under the same absolute path as TYPO3. With a token, which needs lean-media 1.1, `tw_base` sends them over HTTP, so the address should begin with `https` outside a trusted network. The token is a secret: read it from the environment. The storage must be local and public. The results go to `public/media/`, which belongs to the data of the website, as `fileadmin` does.
 - **Queue:** A new file, or a page that needs another width or crop, adds a request to the queue `doctrine`. A worker processes it: `vendor/bin/typo3 messenger:consume doctrine`. The pages with the file then render anew.
 - **MP4 files** with their index at the end get replaced by a copy with the index at the beginning, which starts to play sooner.
 - **Exceptions:** The switch “Do not optimize” in the metadata of a file keeps it away from lean-media, for example an animated SVG.
@@ -76,7 +77,9 @@ A new version of lean-media does not change finished results. To renew them, run
 
 The cleanup covers results with another `target` than the configured one, and folders in `public/media/` that no row of the table names. Run it after the crawler has checked all pages with the new `target`. Results in widths and crops that no template asks for any more stay.
 
-The module “Media optimization” in the backend shows the progress and the errors. The log has the details under `Tollwerk.TwBase.Media.*`.
+If lean-media refuses the token (401) or the access (403) or has too many files of the website waiting (429), the requests stay in the queue and are repeated every five minutes at the latest. With a token they wait until the cause is gone; without one they fail after about a day, as a 403 may then also mean a file outside the folders of lean-media. A file that is too large (413) fails at once.
+
+The module “Media optimization” in the backend shows the progress, the cause of a delay and the errors. The log has the details under `Tollwerk.TwBase.Media.*`.
 
 ### Previews and animations
 

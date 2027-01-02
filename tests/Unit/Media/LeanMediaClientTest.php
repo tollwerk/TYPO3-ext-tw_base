@@ -23,11 +23,13 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\RequestInterface;
 use Random\RandomException;
 use Tollwerk\TwBase\Exception\RuntimeException;
 use Tollwerk\TwBase\Exception\UnexpectedValueException;
+use Tollwerk\TwBase\Media\LeanMedia;
 use Tollwerk\TwBase\Media\LeanMediaClient;
 use Tollwerk\TwBase\Media\MediaConfiguration;
 use Tollwerk\TwBase\Media\MediaRequest;
@@ -134,7 +136,11 @@ final class LeanMediaClientTest extends UnitTestCase
     public function refusalsDifferFromFailures(): void
     {
         $client = $this->client([
-            new Response(403, [], '{"error":"forbidden"}'),
+            new Response(404, [], '{"error":"not found"}'),
+            new Response(413, [], '{"error":"too large"}'),
+            new Response(401, [], '{"error":"a valid token is required"}'),
+            new Response(403, [], '<html>forbidden</html>'),
+            new Response(429, [], '{"error":"queue full"}'),
             new Response(503, [], 'busy'),
             new ConnectException('refused', new Request('GET', '/')),
             new Response(200, [], 'no json'),
@@ -143,7 +149,7 @@ final class LeanMediaClientTest extends UnitTestCase
             new Response(200, [], '{"id":"j1","state":"done","sha256":"../../x","recipe":"r"}'),
         ]);
         $refused = [];
-        for ($answer = 0; $answer < 6; ++$answer) {
+        for ($answer = 0; $answer < 10; ++$answer) {
             try {
                 $client->job('j1');
                 self::fail('The job was read');
@@ -154,7 +160,106 @@ final class LeanMediaClientTest extends UnitTestCase
             }
         }
 
-        self::assertSame([true, false, false, false, true, true], $refused);
+        self::assertSame([true, true, false, false, false, false, false, false, true, true], $refused);
+    }
+
+    /**
+     * With a token, lean-media gets the hash, and the file only if it asks for it
+     *
+     * @return void
+     *
+     * @throws RuntimeException Never
+     * @throws UnexpectedValueException Never
+     * @throws InvalidArgumentException Never
+     */
+    #[Test]
+    public function sendsTheFileOnlyIfItIsMissing(): void
+    {
+        $job = '{"id":"j1","state":"queued",' . self::HASHES . '}';
+        $client = $this->client([
+            new Response(202, [], $job),
+            new Response(404, [], '{"error":"upload it first"}'),
+            new Response(201),
+            new Response(202, [], $job),
+        ], 'secret');
+        self::assertSame('j1', $client->submit(__FILE__, [])->id);
+        self::assertCount(1, $this->sent);
+        self::assertSame('j1', $client->submit(__FILE__, ['widths' => [320]])->id);
+        self::assertCount(4, $this->sent);
+
+        $sha256 = (string) hash_file('sha256', __FILE__);
+        $asked = (string) $this->sent(1)->getBody();
+        self::assertStringContainsString($sha256, $asked);
+        self::assertStringNotContainsString('path', $asked);
+        self::assertSame($asked, (string) $this->sent(3)->getBody());
+        $upload = $this->sent(2);
+        self::assertSame('PUT', $upload->getMethod());
+        self::assertSame('http://lean-media:8080/media/' . $sha256 . '/original', (string) $upload->getUri());
+        self::assertSame((string) filesize(__FILE__), $upload->getHeaderLine('Content-Length'));
+        foreach ($this->sent as $request) {
+            self::assertSame('Bearer secret', $request->getHeaderLine('Authorization'));
+        }
+    }
+
+    /**
+     * An upload that breaks off, arrives changed or finds no room may pass later; a file that is too large will not
+     *
+     * @param Response|ConnectException $answer Answer to the upload
+     * @param boolean                   $final  Whether the refusal is final
+     *
+     * @return void
+     *
+     * @throws InvalidArgumentException Never
+     */
+    #[Test]
+    #[DataProvider('uploads')]
+    public function failedUploadsMayPass(Response|ConnectException $answer, bool $final): void
+    {
+        $client = $this->client([new Response(404), $answer, new Response(404)], 'secret');
+        try {
+            $client->submit(__FILE__, []);
+            self::fail('The job was submitted');
+        } catch (RuntimeException $exception) {
+            self::assertFalse($final);
+            self::assertStringNotContainsString('secret', $exception->getMessage());
+        } catch (UnexpectedValueException) {
+            self::assertTrue($final);
+        }
+    }
+
+    /**
+     * Answers to an upload
+     *
+     * @return array<string, array{Response|ConnectException, boolean}>
+     */
+    public static function uploads(): array
+    {
+        return [
+            'connection lost' => [new ConnectException('reset', new Request('PUT', '/')), false],
+            'incomplete' => [new Response(408), false],
+            'another content' => [new Response(422), false],
+            'no room' => [new Response(429), false],
+            'proxy without upstream' => [new Response(502), false],
+            'gone before the job' => [new Response(201), false],
+            'too large' => [new Response(413), true],
+        ];
+    }
+
+    /**
+     * A file that cannot be read is no matter of the connection
+     *
+     * @return void
+     *
+     * @throws InvalidArgumentException Never
+     * @throws RuntimeException Never
+     * @throws UnexpectedValueException As expected
+     */
+    #[Test]
+    public function needsAReadableFile(): void
+    {
+        $client = $this->client([], 'secret');
+        $this->expectException(UnexpectedValueException::class);
+        $client->submit(__DIR__ . '/missing.jpg', []);
     }
 
     /**
@@ -265,6 +370,33 @@ final class LeanMediaClientTest extends UnitTestCase
 
         self::assertSame('', $client->failingTools());
         self::assertSame('ffprobe, svgo', $client->failingTools());
+        self::assertCount(2, $this->sent);
+        self::assertSame('', $this->sent(0)->getHeaderLine('Authorization'));
+    }
+
+    /**
+     * The state of health needs no token, so the client tries its token with another request
+     *
+     * @return void
+     *
+     * @throws RuntimeException As expected
+     * @throws UnexpectedValueException Never
+     * @throws InvalidArgumentException Never
+     */
+    #[Test]
+    public function reportsARefusedToken(): void
+    {
+        $client = $this->client([
+            new Response(200, [], '{"ok":true}'),
+            new Response(200, [], '[]'),
+            new Response(200, [], '{"ok":true}'),
+            new Response(401, [], '{"error":"a valid token is required"}'),
+        ], 'secret');
+        self::assertSame('', $client->failingTools());
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(LeanMedia::TURNED_AWAY);
+        $client->failingTools();
     }
 
     /**
@@ -291,12 +423,13 @@ final class LeanMediaClientTest extends UnitTestCase
      * A client whose requests get the given answers
      *
      * @param list<Response|ConnectException> $answers Answers
+     * @param string                          $token   Token
      *
      * @return LeanMediaClient
      *
      * @throws InvalidArgumentException Never
      */
-    private function client(array $answers): LeanMediaClient
+    private function client(array $answers, string $token = ''): LeanMediaClient
     {
         $stack = HandlerStack::create(new MockHandler($answers));
         $stack->push(fn(callable $handler): callable => function (RequestInterface $request, array $options) use (
@@ -306,7 +439,10 @@ final class LeanMediaClientTest extends UnitTestCase
 
             return $handler($request, $options);
         });
-        $this->configure(['handler' => $stack], ['url' => 'http://lean-media:8080/', 'widths' => ['320', 0, 'x']]);
+        $this->configure(
+            ['handler' => $stack],
+            ['url' => 'http://lean-media:8080/', 'token' => $token, 'widths' => ['320', 0, 'x']],
+        );
         $configuration = new MediaConfiguration();
         self::assertSame([320], $configuration->widths);
 

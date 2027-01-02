@@ -19,9 +19,9 @@ This page names all personal data that `tw_base` processes, for the records of p
 
 This only applies to websites that use the service [lean-media](https://github.com/tollwerk/lean-media).
 
-- **Data:** images, vector graphics, MP4 and MP3 files from public storages, which can show or record people. `tw_base` sends only the path of a file and the widths. `tx_twbase_media` holds hashes, the state and the list of the results for each file.
+- **Data:** images, vector graphics, MP4 and MP3 files from public storages, which can show or record people. Without a token, `tw_base` sends only the path of a file and the widths. With a token, it sends the file itself with its metadata, which can include the place where a photo was taken, and its hash, but not its name. `tx_twbase_media` holds hashes, the state and the list of the results for each file.
 - **Recipient:** the service at the address in the configuration, which the operator of the website chooses
 - **Metadata:** The versions of a raster image contain no metadata such as EXIF, XMP or the place. The metadata stay in an animated image that lean-media does not change, in a vector graphic that it cannot shrink, and in an MP4 whose index it moves to the beginning.
-- **Deletion:** lean-media deletes a result as soon as `tw_base` has fetched it, or after 24 hours. If a file is deleted or replaced, `tw_base` removes its rows and the results that no other file uses.
+- **Deletion:** lean-media deletes a file sent to it as soon as no job needs it, after 24 hours at the latest. It deletes a result as soon as `tw_base` has fetched it, or after 24 hours. If a file is deleted or replaced, `tw_base` removes its rows and the results that no other file uses.
 
 `tx_twbase_media_page` and `tx_twbase_media_page_tag` hold the addresses and cache tags of the pages that the crawler checks. A visit adds only the address of a page without arguments, and nothing about the visitor.

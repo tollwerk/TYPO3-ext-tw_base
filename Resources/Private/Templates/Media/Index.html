@@ -19,6 +19,9 @@
                     </f:be.infobox>
                 </div>
                 <div data-tw-base-media-part>
+                    <f:if condition="{obstacle}">
+                        <p><f:translate key="LLL:EXT:tw_base/Resources/Private/Language/Modules/media.xlf:obstacle" arguments="{0: obstacle}" /></p>
+                    </f:if>
                     <f:if condition="{media.open}">
                         <p>
                             <f:if condition="{remaining}">

@@ -33,6 +33,9 @@
             <trans-unit id="media" resname="media">
                 <source>Media</source>
             </trans-unit>
+            <trans-unit id="obstacle" resname="obstacle">
+                <source>Some media are waiting for another attempt. Last cause: %s</source>
+            </trans-unit>
             <trans-unit id="off" resname="off">
                 <source>This website has no connection to lean-media. TYPO3 processes the images itself.</source>
             </trans-unit>

@@ -85,6 +85,7 @@ final readonly class MediaController
             };
             $view->assignMultiple([
                 'problem' => $problem,
+                'obstacle' => ($problem === '') ? $this->overview->obstacle() : '',
                 'status' => $status,
                 'severity' => match ($status) {
                     'problem' => ContextualFeedbackSeverity::ERROR,

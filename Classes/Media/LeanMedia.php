@@ -33,9 +33,18 @@ use Tollwerk\TwBase\Exception\UnexpectedValueException;
 interface LeanMedia
 {
     /**
+     * Code of the exception if lean-media turns the website away for now: a wrong token, no access or too much waiting
+     *
+     * The cause lies in the settings, the network or the queue and says nothing about a file.
+     *
+     * @var integer
+     */
+    public const int TURNED_AWAY = 1797000031;
+
+    /**
      * Queue a job for a file
      *
-     * @param string               $path   Absolute path of the file, as lean-media sees it
+     * @param string               $path   Absolute path of the file; without a token, lean-media reads it there
      * @param array<string, mixed> $recipe Recipe, see MediaRequest::recipe()
      *
      * @return Job
